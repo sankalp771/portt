@@ -11,7 +11,7 @@ function AnimatedWater({ version }: { version: VersionId }) {
   const theme = THEMES[version];
 
   const basePositions = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(180, 180, 48, 48);
+    const geo = new THREE.PlaneGeometry(210, 210, 52, 52);
     geo.rotateX(-Math.PI / 2);
     return { geo, original: Float32Array.from(geo.attributes.position.array) };
   }, []);
@@ -21,7 +21,7 @@ function AnimatedWater({ version }: { version: VersionId }) {
     const t = clock.getElapsedTime();
     const pos = meshRef.current.geometry.attributes.position;
     const orig = basePositions.original;
-    const amp = version === '3' ? 0.14 : version === '1' ? 0.24 : 0.16;
+    const amp = version === '3' ? 0.14 : version === '1' ? 0.25 : 0.17;
     const speed = version === '2' ? 0.85 : 1.15;
 
     for (let i = 0; i < pos.count; i++) {
@@ -40,11 +40,133 @@ function AnimatedWater({ version }: { version: VersionId }) {
     <mesh ref={meshRef} geometry={basePositions.geo} receiveShadow>
       <meshStandardMaterial
         color={theme.waterBase}
-        roughness={version === '2' ? 0.25 : version === '3' ? 0.72 : 0.4}
-        metalness={version === '2' ? 0.55 : 0.1}
+        roughness={version === '2' ? 0.24 : version === '3' ? 0.72 : 0.38}
+        metalness={version === '2' ? 0.58 : 0.12}
         flatShading={version !== '2'}
       />
     </mesh>
+  );
+}
+
+function HorizonSkyline({ version }: { version: VersionId }) {
+  const isV2 = version === '2';
+  const isV3 = version === '3';
+
+  const peaks = useMemo(
+    () => [
+      { pos: [-46, 2.2, -38] as [number, number, number], r: 10, h: 7.5 },
+      { pos: [-26, 2.6, -48] as [number, number, number], r: 13, h: 9.5 },
+      { pos: [6, 2.0, -52] as [number, number, number], r: 11, h: 7.0 },
+      { pos: [38, 2.8, -42] as [number, number, number], r: 12, h: 9.0 },
+      { pos: [54, 2.2, -8] as [number, number, number], r: 11, h: 7.5 },
+      { pos: [52, 2.5, 28] as [number, number, number], r: 12, h: 8.5 },
+      { pos: [-48, 2.3, 30] as [number, number, number], r: 12, h: 8.0 },
+    ],
+    [],
+  );
+
+  const cityTowers = useMemo(
+    () => [
+      { pos: [-16, 3.4, -46] as [number, number, number], w: 2.8, h: 7.5 },
+      { pos: [-11, 4.5, -47] as [number, number, number], w: 2.4, h: 9.8 },
+      { pos: [-6, 2.8, -46] as [number, number, number], w: 3.1, h: 6.2 },
+      { pos: [22, 4.0, -45] as [number, number, number], w: 2.6, h: 8.6 },
+      { pos: [27, 3.1, -46] as [number, number, number], w: 2.9, h: 6.8 },
+    ],
+    [],
+  );
+
+  return (
+    <group>
+      {/* Distant Coastal Mountain Ridges */}
+      {peaks.map((p, i) => (
+        <mesh key={i} position={p.pos}>
+          <coneGeometry args={[p.r, p.h, 6]} />
+          <meshStandardMaterial
+            color={isV2 ? '#0f2038' : isV3 ? '#d6cbb8' : '#7ea89a'}
+            roughness={0.9}
+            flatShading
+          />
+        </mesh>
+      ))}
+
+      {/* Distant Harbor Skyline Silhouettes (especially dramatic in V2) */}
+      {cityTowers.map((t, i) => (
+        <group key={i} position={t.pos}>
+          <mesh>
+            <boxGeometry args={[t.w, t.h, t.w]} />
+            <meshStandardMaterial
+              color={isV2 ? '#0c1a30' : isV3 ? '#e6decb' : '#cbd5e1'}
+              roughness={0.7}
+            />
+          </mesh>
+          {isV2 && (
+            <mesh position={[0, t.h * 0.25, t.w * 0.51]}>
+              <planeGeometry args={[t.w * 0.65, t.h * 0.35]} />
+              <meshBasicMaterial color={i % 2 === 0 ? '#22d3ee' : '#f59e0b'} transparent opacity={0.45} />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function SoaringBirdsOrDrones({ version }: { version: VersionId }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const isV2 = version === '2';
+
+  const flyers = useMemo(
+    () => [
+      { cx: -6, cz: 8, radius: 7.5, speed: 0.45, y: 7.2, phase: 0 },
+      { cx: -6, cz: 8, radius: 8.8, speed: 0.42, y: 8.1, phase: 2.1 },
+      { cx: 8, cz: -4, radius: 8.2, speed: 0.38, y: 7.8, phase: 1.1 },
+      { cx: 12, cz: 10, radius: 9.0, speed: 0.4, y: 8.5, phase: 3.4 },
+      { cx: 2, cz: 16, radius: 6.5, speed: 0.5, y: 6.9, phase: 4.5 },
+    ],
+    [],
+  );
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const t = clock.getElapsedTime();
+    groupRef.current.children.forEach((child, i) => {
+      const f = flyers[i];
+      if (!f) return;
+      const angle = t * f.speed + f.phase;
+      child.position.set(
+        f.cx + Math.cos(angle) * f.radius,
+        f.y + Math.sin(t * 2 + i) * 0.35,
+        f.cz + Math.sin(angle) * f.radius,
+      );
+      child.rotation.y = -angle;
+    });
+  });
+
+  return (
+    <group ref={groupRef}>
+      {flyers.map((_, i) => (
+        <group key={i}>
+          {isV2 ? (
+            <mesh>
+              <octahedronGeometry args={[0.16, 0]} />
+              <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={1.6} />
+            </mesh>
+          ) : (
+            <group>
+              <mesh rotation={[0, 0, 0.25]} position={[-0.18, 0, 0]}>
+                <boxGeometry args={[0.38, 0.04, 0.14]} />
+                <meshStandardMaterial color="#ffffff" />
+              </mesh>
+              <mesh rotation={[0, 0, -0.25]} position={[0.18, 0, 0]}>
+                <boxGeometry args={[0.38, 0.04, 0.14]} />
+                <meshStandardMaterial color="#ffffff" />
+              </mesh>
+            </group>
+          )}
+        </group>
+      ))}
+    </group>
   );
 }
 
@@ -52,11 +174,11 @@ function DriftingClouds() {
   const groupRef = useRef<THREE.Group>(null);
   const cloudSeeds = useMemo(
     () => [
-      { pos: [-18, 16, -12] as [number, number, number], scale: 1.4 },
-      { pos: [14, 18, -18] as [number, number, number], scale: 1.8 },
-      { pos: [26, 15, 10] as [number, number, number], scale: 1.3 },
-      { pos: [-24, 17, 20] as [number, number, number], scale: 1.5 },
-      { pos: [2, 19, 26] as [number, number, number], scale: 1.2 },
+      { pos: [-18, 17, -14] as [number, number, number], scale: 1.4 },
+      { pos: [14, 19, -20] as [number, number, number], scale: 1.8 },
+      { pos: [28, 16, 10] as [number, number, number], scale: 1.3 },
+      { pos: [-24, 18, 22] as [number, number, number], scale: 1.5 },
+      { pos: [2, 20, 28] as [number, number, number], scale: 1.2 },
     ],
     [],
   );
@@ -87,17 +209,17 @@ function DriftingClouds() {
 function PortyardGridAndStars() {
   const stars = useMemo(() => {
     const arr: [number, number, number][] = [];
-    for (let i = 0; i < 65; i++) {
-      const angle = (i / 65) * Math.PI * 2;
-      const r = 42 + (i % 5) * 8;
-      arr.push([Math.cos(angle) * r, 14 + (i % 7) * 3, Math.sin(angle) * r]);
+    for (let i = 0; i < 70; i++) {
+      const angle = (i / 70) * Math.PI * 2;
+      const r = 45 + (i % 6) * 8;
+      arr.push([Math.cos(angle) * r, 15 + (i % 7) * 3, Math.sin(angle) * r]);
     }
     return arr;
   }, []);
 
   return (
     <group>
-      <gridHelper args={[120, 48, '#0ea5e9', '#0f2942']} position={[0, 0.03, 4]} />
+      <gridHelper args={[140, 56, '#0ea5e9', '#0f2942']} position={[0, 0.03, 4]} />
       {stars.map((pos, i) => (
         <mesh key={i} position={pos}>
           <sphereGeometry args={[0.12, 6, 6]} />
@@ -115,22 +237,15 @@ function DioramaRouteSpline() {
 
   return (
     <group>
-      <Line
-        points={points}
-        color="#d95d39"
-        lineWidth={2.5}
-        dashed
-        dashSize={0.75}
-        gapSize={0.55}
-      />
+      <Line points={points} color="#d95d39" lineWidth={2.5} dashed dashSize={0.75} gapSize={0.55} />
       {/* Brass compass ring in harbor center */}
-      <group position={[2, 0.06, 6]}>
+      <group position={[3.5, 0.06, 6.5]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[2.1, 2.35, 32]} />
+          <ringGeometry args={[2.2, 2.5, 32]} />
           <meshStandardMaterial color="#b45309" metalness={0.6} roughness={0.35} />
         </mesh>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
-          <ringGeometry args={[0.3, 0.45, 16]} />
+          <ringGeometry args={[0.35, 0.5, 16]} />
           <meshStandardMaterial color="#b45309" metalness={0.6} roughness={0.35} />
         </mesh>
       </group>
@@ -141,12 +256,12 @@ function DioramaRouteSpline() {
 function ChannelBuoys({ version }: { version: VersionId }) {
   const buoyCoords: [number, number, number][] = useMemo(
     () => [
-      [-11.5, 0, 11.2],
-      [-5.6, 0, 2.5],
-      [3.5, 0, -9.2],
-      [15.6, 0, 0.4],
-      [11.2, 0, 16.2],
-      [-1.5, 0, 12.8],
+      [-10.2, 0, 12.2],
+      [-4.2, 0, 3.2],
+      [4.5, 0, -7.8],
+      [14.8, 0, 1.8],
+      [9.4, 0, 16.5],
+      [1.2, 0, 11.2],
     ],
     [],
   );
@@ -161,7 +276,7 @@ function ChannelBuoys({ version }: { version: VersionId }) {
     });
   });
 
-  const baseColor = version === '2' ? '#0f172a' : version === '3' ? '#fef3c7' : '#ef4444';
+  const baseColor = version === '2' ? '#1e293b' : version === '3' ? '#fef3c7' : '#ef4444';
   const topColor = version === '2' ? '#22d3ee' : version === '3' ? '#d95d39' : '#f8fafc';
 
   return (
@@ -169,15 +284,15 @@ function ChannelBuoys({ version }: { version: VersionId }) {
       {buoyCoords.map((pos, i) => (
         <group key={i} position={pos}>
           <mesh position={[0, 0.25, 0]} castShadow>
-            <cylinderGeometry args={[0.26, 0.34, 0.5, 10]} />
+            <cylinderGeometry args={[0.28, 0.36, 0.5, 10]} />
             <meshStandardMaterial color={baseColor} roughness={0.6} />
           </mesh>
-          <mesh position={[0, 0.68, 0]} castShadow>
-            <coneGeometry args={[0.18, 0.42, 8]} />
+          <mesh position={[0, 0.72, 0]} castShadow>
+            <coneGeometry args={[0.2, 0.48, 8]} />
             <meshStandardMaterial
               color={topColor}
-              emissive={version === '2' ? '#06b6d4' : '#000000'}
-              emissiveIntensity={version === '2' ? 1.4 : 0}
+              emissive={version === '2' ? '#06b6d4' : '#fde047'}
+              emissiveIntensity={version === '2' ? 1.5 : 0.4}
             />
           </mesh>
         </group>
@@ -188,18 +303,20 @@ function ChannelBuoys({ version }: { version: VersionId }) {
 
 export function OceanAndSky({ version }: { version: VersionId }) {
   const routePoints = useMemo(
-    () => SHIP_ROUTE.getPoints(80).map((p) => new THREE.Vector3(p.x, 0.14, p.z)),
+    () => SHIP_ROUTE.getPoints(90).map((p) => new THREE.Vector3(p.x, 0.14, p.z)),
     [],
   );
 
   return (
     <group>
       <AnimatedWater version={version} />
+      <HorizonSkyline version={version} />
+      <SoaringBirdsOrDrones version={version} />
       <ChannelBuoys version={version} />
       {version === '1' && (
         <>
           <DriftingClouds />
-          <Line points={routePoints} color="#e0f2fe" lineWidth={1.5} dashed dashSize={0.9} gapSize={0.8} />
+          <Line points={routePoints} color="#e0f2fe" lineWidth={1.6} dashed dashSize={0.9} gapSize={0.8} />
         </>
       )}
       {version === '2' && (

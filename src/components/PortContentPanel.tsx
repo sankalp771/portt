@@ -36,19 +36,19 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
     ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/35 font-mono'
     : isV3
       ? 'bg-amber-100 text-slate-900 border border-slate-900 font-mono'
-      : 'bg-sky-100 text-sky-800 border border-sky-200 font-mono';
+      : 'bg-sky-100 text-sky-900 border border-sky-300 font-mono';
 
   const pillStyle = isV2
-    ? 'bg-slate-900/90 text-slate-200 border border-slate-700'
+    ? 'bg-cyan-400/10 text-cyan-100 border border-cyan-300/25 rounded-full backdrop-blur-md'
     : isV3
       ? 'bg-[#fffbeb] text-slate-900 border border-slate-900'
-      : 'bg-slate-100/90 text-slate-700 border border-slate-200';
+      : 'bg-sky-50 text-sky-900 border border-sky-200';
 
   const primaryBtn = isV2
-    ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold rounded-md'
+    ? 'bg-gradient-to-r from-cyan-400 to-sky-400 hover:from-cyan-300 hover:to-sky-300 text-slate-950 font-semibold rounded-full shadow-[0_0_20px_rgba(34,211,238,0.35)]'
     : isV3
       ? 'bg-[#d95d39] hover:bg-[#c54d2b] text-white font-semibold rounded-lg border-2 border-slate-900 shadow-[2px_2px_0px_#0f172a]'
-      : 'bg-sky-600 hover:bg-sky-700 text-white font-semibold rounded-xl shadow-sm';
+      : 'bg-sky-700 hover:bg-sky-800 text-white font-semibold rounded-xl shadow-sm';
 
   const handleCopyEmail = () => {
     navigator.clipboard?.writeText(PORTFOLIO_DATA.email).catch(() => {});
@@ -65,12 +65,12 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className={`px-2 py-0.5 text-[10px] rounded-full ${badgeStyle}`}>{port.code}</span>
-            <span className={`text-[10px] font-mono ${isV2 ? 'text-slate-400' : 'text-slate-500'}`}>
+            <span className={`text-[10px] font-mono ${isV2 ? 'text-slate-400' : isV3 ? 'text-slate-500' : 'text-slate-600'}`}>
               {port.coordinates}
             </span>
           </div>
           <h2 className="font-display text-lg sm:text-xl font-bold leading-tight">{portTitle.name}</h2>
-          <p className={`text-xs ${isV2 ? 'text-cyan-300/80' : 'text-slate-500'}`}>{portTitle.subtitle}</p>
+          <p className={`text-xs ${isV2 ? 'text-cyan-300/80' : isV3 ? 'text-slate-500' : 'text-slate-700'}`}>{portTitle.subtitle}</p>
         </div>
       </div>
 
@@ -87,12 +87,12 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
               {PORTFOLIO_DATA.role}
             </p>
             <h3 className="font-display text-xl sm:text-2xl font-bold mt-0.5">{PORTFOLIO_DATA.captainName}</h3>
-            <p className={`text-xs sm:text-sm mt-1 leading-relaxed ${isV2 ? 'text-slate-300' : 'text-slate-600'}`}>
+            <p className={`text-xs sm:text-sm mt-1 leading-relaxed ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
               {PORTFOLIO_DATA.bio}
             </p>
           </div>
-          <div className={`flex items-center gap-2 text-xs ${isV2 ? 'text-slate-400' : 'text-slate-500'}`}>
-            <MapPin className="w-3.5 h-3.5" />
+          <div className={`flex items-center gap-2 text-xs ${isV2 ? 'text-slate-400' : isV3 ? 'text-slate-500' : 'text-slate-700'}`}>
+            <MapPin className={`w-3.5 h-3.5 ${isV2 ? 'text-cyan-300' : isV3 ? '' : 'text-sky-700'}`} />
             <span>{PORTFOLIO_DATA.location}</span>
           </div>
           <div className="flex items-center gap-2 pt-1">
@@ -117,26 +117,26 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
       {/* Port 1: Skills / Cargo Yard */}
       {port.id === 'skills' && (
         <div className="space-y-3">
-          <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
             Every crate docked in this yard powers fast, maintainable software from shader layer to database.
           </p>
           <div className="space-y-2.5">
             {PORTFOLIO_DATA.skills.map((group) => (
               <div
                 key={group.label}
-                className={`p-2.5 rounded-xl border ${
+                className={`p-2.5 rounded-2xl border ${
                   isV2
-                    ? 'bg-slate-900/70 border-slate-800'
+                    ? 'bg-white/5 border-cyan-300/20 backdrop-blur-md'
                     : isV3
                       ? 'bg-amber-50/70 border-slate-900'
-                      : 'bg-slate-50/80 border-slate-200/80'
+                      : 'bg-white/95 border-sky-200'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1.5">
                   <span className="text-xs font-semibold flex items-center gap-1.5">
-                    <Package className="w-3.5 h-3.5 opacity-75" /> {group.label}
+                    <Package className={`w-3.5 h-3.5 ${isV2 ? 'text-cyan-300' : isV3 ? 'opacity-75' : 'text-sky-700'}`} /> {group.label}
                   </span>
-                  <span className={`text-[10px] font-mono ${isV2 ? 'text-cyan-400' : 'text-slate-500'}`}>
+                  <span className={`text-[10px] font-mono ${isV2 ? 'text-cyan-400' : isV3 ? 'text-slate-500' : 'text-slate-600'}`}>
                     {group.cargoCode}
                   </span>
                 </div>
@@ -177,17 +177,17 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
           </div>
 
           <div
-            className={`p-3 rounded-xl border space-y-2.5 ${
+            className={`p-3 rounded-2xl border space-y-2.5 ${
               isV2
-                ? 'bg-slate-900/80 border-cyan-500/25'
+                ? 'bg-white/5 border-cyan-300/25 backdrop-blur-md'
                 : isV3
                   ? 'bg-[#fffbeb] border-2 border-slate-900'
-                  : 'bg-white/75 border-slate-200'
+                : 'bg-white/95 border-sky-200'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <span className={`text-[10px] font-mono uppercase ${isV2 ? 'text-cyan-400' : 'text-slate-500'}`}>
+                <span className={`text-[10px] font-mono uppercase ${isV2 ? 'text-cyan-400' : isV3 ? 'text-slate-500' : 'text-slate-600'}`}>
                   {activeProject.category} · {activeProject.year}
                 </span>
                 <h3 className="font-display text-base font-bold">{activeProject.title}</h3>
@@ -196,7 +196,7 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
                 {activeProject.metrics}
               </span>
             </div>
-            <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : 'text-slate-600'}`}>
+            <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
               {activeProject.summary}
             </p>
             <div className="flex flex-wrap gap-1">
@@ -234,24 +234,24 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
           {PORTFOLIO_DATA.experience.map((exp, idx) => (
             <div
               key={idx}
-              className={`p-2.5 rounded-xl border ${
+              className={`p-2.5 rounded-2xl border ${
                 isV2
-                  ? 'bg-slate-900/75 border-slate-800'
+                  ? 'bg-white/5 border-cyan-300/20 backdrop-blur-md'
                   : isV3
                     ? 'bg-[#fffbeb] border border-slate-900'
-                    : 'bg-white/75 border-slate-200/80'
+                : 'bg-white/95 border-sky-200'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-xs">{exp.role}</span>
-                <span className={`text-[10px] font-mono shrink-0 ${isV2 ? 'text-cyan-400' : 'text-slate-500'}`}>
+                <span className={`text-[10px] font-mono shrink-0 ${isV2 ? 'text-cyan-400' : isV3 ? 'text-slate-500' : 'text-slate-600'}`}>
                   {exp.period}
                 </span>
               </div>
-              <p className={`text-[11px] mb-1.5 ${isV2 ? 'text-slate-400' : 'text-slate-500'}`}>
+              <p className={`text-[11px] mb-1.5 ${isV2 ? 'text-slate-400' : isV3 ? 'text-slate-500' : 'text-slate-700'}`}>
                 {exp.company} · {exp.location}
               </p>
-              <ul className={`space-y-1 text-[11px] ${isV2 ? 'text-slate-300' : 'text-slate-600'}`}>
+              <ul className={`space-y-1 text-[11px] ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
                 {exp.highlights.map((h, i) => (
                   <li key={i} className="flex items-start gap-1.5">
                     <span className="mt-1 w-1 h-1 rounded-full bg-current shrink-0 opacity-60" />
@@ -267,7 +267,7 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
       {/* Port 4: Contact / Signal Lighthouse */}
       {port.id === 'contact' && (
         <div className="space-y-3">
-          <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : 'text-slate-600'}`}>
+          <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
             Ready to build something memorable together? Hail the ship or drop a quick dispatch below.
           </p>
 
@@ -280,7 +280,11 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
               <span className="inline-flex items-center gap-1.5 truncate font-mono">
                 <Mail className="w-3.5 h-3.5 shrink-0" /> {PORTFOLIO_DATA.email}
               </span>
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" /> : <Copy className="w-3.5 h-3.5 opacity-60 shrink-0" />}
+              {copied ? (
+                <Check className={`${isV2 || isV3 ? 'text-emerald-500' : 'text-emerald-600'} w-3.5 h-3.5 shrink-0`} />
+              ) : (
+                <Copy className={`${isV2 || isV3 ? 'opacity-60' : 'text-sky-700'} w-3.5 h-3.5 shrink-0`} />
+              )}
             </button>
           </div>
 

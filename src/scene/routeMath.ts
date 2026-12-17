@@ -1,17 +1,17 @@
 import * as THREE from 'three';
 import { PORTS } from '../data/portfolio';
 
-// Berth points just offshore of each dock so the ship pulls alongside cleanly
+// Berth points ~6.3 units offshore of each dock so massive harbor piers sit cleanly alongside
 const BERTH_POINTS: THREE.Vector3[] = [
-  new THREE.Vector3(-10.0, 0, 16.4), // Port 0: Origin
-  new THREE.Vector3(-8.8, 0, 6.5),   // Mid curve 0->1
-  new THREE.Vector3(-2.4, 0, -1.6),  // Port 1: Skills
-  new THREE.Vector3(2.8, 0, -7.2),   // Mid curve 1->2
-  new THREE.Vector3(9.2, 0, -5.4),   // Port 2: Projects
-  new THREE.Vector3(14.5, 0, -1.4),  // Mid curve 2->3
-  new THREE.Vector3(13.6, 0, 6.2),   // Port 3: Experience
-  new THREE.Vector3(12.0, 0, 14.2),  // Mid curve 3->4
-  new THREE.Vector3(6.2, 0, 18.0),   // Port 4: Contact
+  new THREE.Vector3(-9.2, 0, 18.2), // Port 0: Origin
+  new THREE.Vector3(-7.4, 0, 7.2),  // Mid curve 0->1
+  new THREE.Vector3(-0.8, 0, -0.5), // Port 1: Skills
+  new THREE.Vector3(3.4, 0, -4.8),  // Mid curve 1->2
+  new THREE.Vector3(9.4, 0, -3.6),  // Port 2: Projects
+  new THREE.Vector3(13.8, 0, 0.2),  // Mid curve 2->3
+  new THREE.Vector3(12.2, 0, 7.4),  // Port 3: Experience
+  new THREE.Vector3(10.0, 0, 14.4), // Mid curve 3->4
+  new THREE.Vector3(4.4, 0, 16.8),  // Port 4: Contact
 ];
 
 export const SHIP_ROUTE = new THREE.CatmullRomCurve3(BERTH_POINTS, false, 'catmullrom', 0.45);

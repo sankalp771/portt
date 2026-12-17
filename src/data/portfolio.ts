@@ -8,7 +8,7 @@ export const PORTS: PortDefinition[] = [
     coordinates: '37.8044° N, 122.4194° W',
     routeT: 0.03,
     dockPosition: [-14, 0, 14],
-    dockRotationY: 0.45,
+    dockRotationY: 0.85,
     titles: {
       '1': { name: 'Port Origin', subtitle: 'Departure Pier & Intro' },
       '2': { name: 'Berth Alpha-01', subtitle: 'Command Manifest' },
@@ -22,7 +22,7 @@ export const PORTS: PortDefinition[] = [
     coordinates: '37.8199° N, 122.3910° W',
     routeT: 0.27,
     dockPosition: [-6, 0, -4],
-    dockRotationY: -0.35,
+    dockRotationY: 0.98,
     titles: {
       '1': { name: 'Craft & Drydock', subtitle: 'Stack, Tools & Capabilities' },
       '2': { name: 'Container Yard', subtitle: 'Loaded Modules & Stack' },
@@ -36,7 +36,7 @@ export const PORTS: PortDefinition[] = [
     coordinates: '37.8350° N, 122.3620° W',
     routeT: 0.52,
     dockPosition: [9, 0, -10],
-    dockRotationY: 0.25,
+    dockRotationY: 0.06,
     titles: {
       '1': { name: 'Work Archipelago', subtitle: 'Featured Launches & Case Studies' },
       '2': { name: 'Deepwater Terminal', subtitle: 'Production Cargo & Systems' },
@@ -50,7 +50,7 @@ export const PORTS: PortDefinition[] = [
     coordinates: '37.8520° N, 122.3380° W',
     routeT: 0.76,
     dockPosition: [18, 0, 5],
-    dockRotationY: -0.65,
+    dockRotationY: -1.18,
     titles: {
       '1': { name: "Captain's Log", subtitle: 'Voyages & Career Milestones' },
       '2': { name: 'Channel Telemetry', subtitle: 'Service Record & Timeline' },
@@ -64,7 +64,7 @@ export const PORTS: PortDefinition[] = [
     coordinates: '37.8705° N, 122.3120° W',
     routeT: 0.97,
     dockPosition: [8, 0, 22],
-    dockRotationY: -1.1,
+    dockRotationY: -2.53,
     titles: {
       '1': { name: 'Signal Lighthouse', subtitle: 'Hail the Ship & Connect' },
       '2': { name: 'Radio Beacon 05', subtitle: 'Open Comms Channel' },

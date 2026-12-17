@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { HelpIntroOverlay } from './components/HelpIntroOverlay';
 import { HudShell } from './components/HudShell';
 import { HarborScene, SteerInput, TelemetrySnapshot } from './scene/HarborScene';
 import { PORT_ROUTE_TS } from './scene/routeMath';
@@ -16,6 +17,15 @@ export function App() {
   const [targetProgress, setTargetProgress] = useState<number>(PORT_ROUTE_TS[0]);
   const [activePortIndex, setActivePortIndex] = useState<number>(0);
   const [freeSail, setFreeSail] = useState<boolean>(false);
+  const [manifestOpen, setManifestOpen] = useState<boolean>(false);
+  const [helpOpen, setHelpOpen] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('portyard_help_seen') !== '1';
+    } catch {
+      return true;
+    }
+  });
+
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
     knots: 0,
     heading: 12,
@@ -23,7 +33,21 @@ export function App() {
   });
 
   const steerInputRef = useRef<SteerInput>({ forward: 0, turn: 0 });
-  const touchStartYRef = useRef<number | null>(null);
+  const orbitDeltaRef = useRef<{ yaw: number; pitch: number; dragging: boolean }>({
+    yaw: 0,
+    pitch: 0,
+    dragging: false,
+  });
+  const dragLastRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleCloseHelp = useCallback(() => {
+    setHelpOpen(false);
+    try {
+      sessionStorage.setItem('portyard_help_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   const handleVersionChange = useCallback((v: VersionId) => {
     setVersion(v);
@@ -38,10 +62,14 @@ export function App() {
     setTargetProgress(PORT_ROUTE_TS[index] ?? 0);
   }, []);
 
-  // Scroll-to-sail when wheeling over the 3D canvas
+  const handleEngageJoystick = useCallback(() => {
+    setFreeSail(true);
+  }, []);
+
+  // Desktop scroll-to-sail when wheeling outside scrollable modals
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
-      if (freeSail) return;
+      if (freeSail || manifestOpen || helpOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest('.overflow-y-auto')) {
         return;
@@ -52,34 +80,38 @@ export function App() {
 
     window.addEventListener('wheel', onWheel, { passive: false });
     return () => window.removeEventListener('wheel', onWheel);
-  }, [freeSail]);
+  }, [freeSail, manifestOpen, helpOpen]);
 
-  // Mobile vertical swipe over the 3D canvas to sail along route
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+  // Drag anywhere on canvas to orbit camera around ship & docks
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     if (target && target.closest('.pointer-events-auto')) return;
-    touchStartYRef.current = e.touches[0]?.clientY ?? null;
+    if (manifestOpen || helpOpen) return;
+    orbitDeltaRef.current.dragging = true;
+    dragLastRef.current = { x: e.clientX, y: e.clientY };
   };
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (freeSail || touchStartYRef.current === null) return;
-    const currentY = e.touches[0]?.clientY;
-    if (currentY === undefined) return;
-    const deltaY = touchStartYRef.current - currentY;
-    touchStartYRef.current = currentY;
-    setTargetProgress((prev) => Math.min(1, Math.max(0, prev + deltaY * 0.0014)));
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!orbitDeltaRef.current.dragging || !dragLastRef.current) return;
+    const dx = e.clientX - dragLastRef.current.x;
+    const dy = e.clientY - dragLastRef.current.y;
+    dragLastRef.current = { x: e.clientX, y: e.clientY };
+    orbitDeltaRef.current.yaw -= dx * 0.0055;
+    orbitDeltaRef.current.pitch = Math.max(-0.85, Math.min(1.2, orbitDeltaRef.current.pitch + dy * 0.004));
   };
 
-  const handleTouchEnd = () => {
-    touchStartYRef.current = null;
+  const handlePointerUp = () => {
+    orbitDeltaRef.current.dragging = false;
+    dragLastRef.current = null;
   };
 
   return (
     <main
       className="relative w-screen h-[100dvh] overflow-hidden font-sans"
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={handleTouchEnd}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
     >
       <div className="absolute inset-0">
         <HarborScene
@@ -88,6 +120,7 @@ export function App() {
           activePortIndex={activePortIndex}
           freeSail={freeSail}
           steerInputRef={steerInputRef}
+          orbitDeltaRef={orbitDeltaRef}
           onPortChange={setActivePortIndex}
           onTelemetry={setTelemetry}
           onSelectPort={handleSelectPort}
@@ -101,9 +134,15 @@ export function App() {
         onSelectPort={handleSelectPort}
         freeSail={freeSail}
         onToggleFreeSail={() => setFreeSail((prev) => !prev)}
+        onEngageJoystick={handleEngageJoystick}
+        manifestOpen={manifestOpen}
+        onSetManifestOpen={setManifestOpen}
+        onOpenHelp={() => setHelpOpen(true)}
         telemetry={telemetry}
         steerInputRef={steerInputRef}
       />
+
+      <HelpIntroOverlay open={helpOpen} version={version} onClose={handleCloseHelp} />
     </main>
   );
 }

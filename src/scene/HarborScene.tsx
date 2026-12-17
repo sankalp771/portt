@@ -21,8 +21,8 @@ export interface TelemetrySnapshot {
 }
 
 export interface SteerInput {
-  forward: number; // -1..1
-  turn: number;    // -1..1
+  forward: number; // -1.65..1.65
+  turn: number;    // -1.15..1.15
 }
 
 interface HarborWorldProps {
@@ -31,6 +31,7 @@ interface HarborWorldProps {
   activePortIndex: number;
   freeSail: boolean;
   steerInputRef: React.MutableRefObject<SteerInput>;
+  orbitDeltaRef: React.MutableRefObject<{ yaw: number; pitch: number; dragging: boolean }>;
   onPortChange: (index: number) => void;
   onTelemetry: (telemetry: TelemetrySnapshot) => void;
   onSelectPort: (index: number) => void;
@@ -42,6 +43,7 @@ function HarborWorld({
   activePortIndex,
   freeSail,
   steerInputRef,
+  orbitDeltaRef,
   onPortChange,
   onTelemetry,
   onSelectPort,
@@ -56,12 +58,12 @@ function HarborWorld({
   const lastTelemetryTimeRef = useRef(0);
 
   // Free-sail state
-  const freePosRef = useRef(new THREE.Vector3(-10, 0, 16.4));
+  const freePosRef = useRef(new THREE.Vector3(-9.2, 0, 18.2));
   const freeYawRef = useRef(0.2);
   const freeSpeedRef = useRef(0);
   const keysRef = useRef<Record<string, boolean>>({});
 
-  // Sync freePos when entering freeSail
+  // Sync freePos & yaw seamlessly whenever entering freeSail
   useEffect(() => {
     if (freeSail && shipGroupRef.current) {
       freePosRef.current.copy(shipGroupRef.current.position);
@@ -85,7 +87,7 @@ function HarborWorld({
     };
   }, []);
 
-  const cameraTargetVec = useRef(new THREE.Vector3(-10, 0, 16.4));
+  const cameraTargetVec = useRef(new THREE.Vector3(-9.2, 0, 18.2));
   const desiredCamPos = useRef(new THREE.Vector3());
 
   useFrame(({ clock }, delta) => {
@@ -109,12 +111,11 @@ function HarborWorld({
       const tangent = SHIP_ROUTE.getTangentAt(THREE.MathUtils.clamp(nextProgress, 0, 1));
       const targetYaw = Math.atan2(tangent.x, tangent.z);
 
-      // Shortest angle interpolation
       let yawDiff = targetYaw - ship.rotation.y;
       while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
       while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
       ship.rotation.y += yawDiff * Math.min(1, dt * 6);
-      ship.position.lerp(pos, Math.min(1, dt * 12));
+      ship.position.lerp(pos, Math.min(1, dt * 10));
       currentYaw = ship.rotation.y;
 
       const nearPort = getPortIndexForProgress(nextProgress);
@@ -123,21 +124,21 @@ function HarborWorld({
         onPortChange(nearPort);
       }
     } else {
-      // Free-Sail physics
+      // Free-Sail / PUBG Thumbstick physics
       const k = keysRef.current;
       const keyForward = (k['w'] || k['arrowup'] ? 1 : 0) - (k['s'] || k['arrowdown'] ? 1 : 0);
       const keyTurn = (k['a'] || k['arrowleft'] ? 1 : 0) - (k['d'] || k['arrowright'] ? 1 : 0);
 
-      const forwardInput = THREE.MathUtils.clamp(keyForward + steerInputRef.current.forward, -1, 1);
-      const turnInput = THREE.MathUtils.clamp(keyTurn + steerInputRef.current.turn, -1, 1);
+      const forwardInput = THREE.MathUtils.clamp(keyForward + steerInputRef.current.forward, -1.65, 1.65);
+      const turnInput = THREE.MathUtils.clamp(keyTurn + steerInputRef.current.turn, -1.35, 1.35);
 
-      freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, forwardInput * 9.5, 4, dt);
-      freeYawRef.current += turnInput * 1.9 * dt;
+      freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, forwardInput * 9.5, 4.5, dt);
+      freeYawRef.current += turnInput * 2.1 * dt;
 
       const dirX = Math.sin(freeYawRef.current);
       const dirZ = Math.cos(freeYawRef.current);
-      freePosRef.current.x = THREE.MathUtils.clamp(freePosRef.current.x + dirX * freeSpeedRef.current * dt, -34, 34);
-      freePosRef.current.z = THREE.MathUtils.clamp(freePosRef.current.z + dirZ * freeSpeedRef.current * dt, -28, 34);
+      freePosRef.current.x = THREE.MathUtils.clamp(freePosRef.current.x + dirX * freeSpeedRef.current * dt, -38, 38);
+      freePosRef.current.z = THREE.MathUtils.clamp(freePosRef.current.z + dirZ * freeSpeedRef.current * dt, -32, 38);
 
       ship.position.copy(freePosRef.current);
       ship.rotation.y = freeYawRef.current;
@@ -152,19 +153,28 @@ function HarborWorld({
       }
     }
 
-    // Responsive camera follow: frame ship + dock cleanly on both mobile & laptop
+    // Gently decay orbit offset only slowly if not dragging so user can inspect docks
+    if (!orbitDeltaRef.current.dragging && Math.abs(knots) > 2.5) {
+      orbitDeltaRef.current.yaw = THREE.MathUtils.damp(orbitDeltaRef.current.yaw, 0, 1.2, dt);
+      orbitDeltaRef.current.pitch = THREE.MathUtils.damp(orbitDeltaRef.current.pitch, 0, 1.2, dt);
+    }
+
+    // Cinematic chase camera framing both ship + towering dock complex
     const isMobile = size.width < 768;
     const activeDock = PORTS[lastReportedPortRef.current]?.dockPosition ?? [0, 0, 0];
-    const focusX = THREE.MathUtils.lerp(ship.position.x, activeDock[0], 0.28);
-    const focusZ = THREE.MathUtils.lerp(ship.position.z, activeDock[2], 0.28);
+    const focusX = THREE.MathUtils.lerp(ship.position.x, activeDock[0], 0.34);
+    const focusZ = THREE.MathUtils.lerp(ship.position.z, activeDock[2], 0.34);
+    const focusY = isMobile ? 1.1 : 1.4;
 
-    // On mobile, push target slightly down so the ship stays in the upper visual half above the drawer
-    const targetY = isMobile ? -1.9 : 0.6;
-    cameraTargetVec.current.lerp(new THREE.Vector3(focusX, targetY, focusZ), Math.min(1, dt * 4.2));
+    cameraTargetVec.current.lerp(new THREE.Vector3(focusX, focusY, focusZ), Math.min(1, dt * 4.5));
 
-    const offset = isMobile ? new THREE.Vector3(10.5, 14.5, 16.5) : new THREE.Vector3(9.5, 10.5, 13.5);
-    desiredCamPos.current.copy(cameraTargetVec.current).add(offset);
-    camera.position.lerp(desiredCamPos.current, Math.min(1, dt * 4.2));
+    const baseOffset = isMobile ? new THREE.Vector3(11.2, 11.8, 16.2) : new THREE.Vector3(10.5, 9.2, 14.5);
+    const rotatedOffset = baseOffset.clone();
+    rotatedOffset.applyAxisAngle(new THREE.Vector3(0, 1, 0), orbitDeltaRef.current.yaw);
+    rotatedOffset.y = THREE.MathUtils.clamp(rotatedOffset.y + orbitDeltaRef.current.pitch * 6, 4.5, 21);
+
+    desiredCamPos.current.copy(cameraTargetVec.current).add(rotatedOffset);
+    camera.position.lerp(desiredCamPos.current, Math.min(1, dt * 4.5));
     camera.lookAt(cameraTargetVec.current);
 
     // Throttle React telemetry updates (~8fps)
@@ -193,18 +203,18 @@ function HarborWorld({
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={1}
-        shadow-camera-far={90}
-        shadow-camera-left={-35}
-        shadow-camera-right={35}
-        shadow-camera-top={35}
-        shadow-camera-bottom={-35}
+        shadow-camera-far={95}
+        shadow-camera-left={-38}
+        shadow-camera-right={38}
+        shadow-camera-top={38}
+        shadow-camera-bottom={-38}
       />
-      {version === '2' && <hemisphereLight args={['#1e3a8a', '#020617', 0.65]} />}
+      {version === '2' && <hemisphereLight args={['#38bdf8', '#020617', 0.8]} />}
 
       <OceanAndSky version={version} />
       <PortLandmarks version={version} activePortIndex={activePortIndex} onSelectPort={onSelectPort} />
 
-      <group ref={shipGroupRef} position={[-10, 0, 16.4]}>
+      <group ref={shipGroupRef} position={[-9.2, 0, 18.2]}>
         <ShipModel version={version} speedRef={speedRef} />
       </group>
     </>
@@ -216,7 +226,7 @@ export function HarborScene(props: HarborWorldProps) {
     <Canvas
       shadows
       dpr={[1, 2]}
-      camera={{ fov: 44, near: 0.5, far: 220, position: [0, 14, 28] }}
+      camera={{ fov: 44, near: 0.5, far: 240, position: [0, 14, 30] }}
       className="w-full h-full touch-none"
     >
       <HarborWorld {...props} />
