@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Anchor, Zap } from 'lucide-react';
+import { Anchor } from 'lucide-react';
 import { SteerInput } from '../scene/HarborScene';
 import { VersionId } from '../types/portfolio';
 
@@ -36,7 +36,6 @@ export function PubgMobileControls({
   const padRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
   const [knobOffset, setKnobOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [boosting, setBoosting] = useState(false);
 
   const isV2 = version === '2';
   const isV3 = version === '3';
@@ -60,11 +59,9 @@ export function PubgMobileControls({
 
     const normX = dx / maxRadius;
     const normY = -dy / maxRadius;
-    const mult = boosting ? 1.65 : 1.0;
-
-    // Smooth steering from stick vector
-    steerInputRef.current.forward = normY * mult;
-    steerInputRef.current.turn = -normX * 1.15;
+    // The stick vector is a travel direction; its length controls speed.
+    steerInputRef.current.forward = normY;
+    steerInputRef.current.turn = normX;
   };
 
   const resetStick = () => {
@@ -84,16 +81,10 @@ export function PubgMobileControls({
     ticks.push({ deg, delta, label });
   }
 
-  const ringBorder = isV2
-    ? 'border-cyan-400/35'
-    : isV3
-      ? 'border-slate-900/35'
-      : 'border-white/55';
-
   return (
     <div className="md:hidden pointer-events-none fixed inset-0 z-20">
       {/* Top PUBG-Style Compass Tape */}
-      <div className="absolute top-[54px] left-1/2 -translate-x-1/2 w-[230px] flex flex-col items-center">
+      <div className="absolute top-[max(54px,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 w-[230px] flex flex-col items-center">
         <div
           className={`relative w-full h-6 overflow-hidden rounded-full px-3 flex items-center justify-center backdrop-blur-md border ${
             isV2
@@ -137,21 +128,7 @@ export function PubgMobileControls({
         </span>
       </div>
 
-      {/* Central Tactical Circle (PUBG-style subtle center reticle) */}
-      <div className="absolute top-[42%] left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center">
-        <div
-          className={`relative w-20 h-20 rounded-full border border-dashed transition-transform duration-150 ${ringBorder}`}
-          style={{ transform: `scale(${1 + Math.min(0.14, knots * 0.008)})` }}
-        >
-          <span className={`absolute -top-1 left-1/2 -translate-x-1/2 w-1 h-2 rounded-full ${isV2 ? 'bg-cyan-400/60' : 'bg-white/60'}`} />
-          <span className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-2 rounded-full ${isV2 ? 'bg-cyan-400/60' : 'bg-white/60'}`} />
-          <span className={`absolute top-1/2 -left-1 -translate-y-1/2 w-2 h-1 rounded-full ${isV2 ? 'bg-cyan-400/60' : 'bg-white/60'}`} />
-          <span className={`absolute top-1/2 -right-1 -translate-y-1/2 w-2 h-1 rounded-full ${isV2 ? 'bg-cyan-400/60' : 'bg-white/60'}`} />
-          <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-1.5 rounded-full ${isV2 ? 'bg-cyan-300/70' : 'bg-white/75'}`} />
-        </div>
-      </div>
-
-      {/* Bottom-Left PUBG Analog Thumbstick */}
+      {/* Hold and drag this stick to travel in the direction of the drag. */}
       <div
         ref={padRef}
         onPointerDown={(e) => {
@@ -167,19 +144,21 @@ export function PubgMobileControls({
         }}
         onPointerUp={() => resetStick()}
         onPointerCancel={() => resetStick()}
-        className={`pointer-events-auto absolute bottom-[66px] left-4 w-[106px] h-[106px] rounded-full flex items-center justify-center touch-none backdrop-blur-md border-2 transition-colors ${
+        className={`pointer-events-auto absolute bottom-[calc(66px_+_env(safe-area-inset-bottom))] left-4 w-[106px] h-[106px] rounded-full flex items-center justify-center touch-none backdrop-blur-md border-2 transition-colors ${
           isV2
             ? 'bg-[#081528]/55 border-cyan-400/40 shadow-[0_0_24px_rgba(6,182,212,0.18)]'
             : isV3
               ? 'bg-[#fffdf8]/65 border-slate-900/70 shadow-[3px_3px_0px_rgba(15,23,42,0.35)]'
               : 'bg-slate-900/30 border-white/55 shadow-lg'
         }`}
-        aria-label="Virtual steering joystick"
+        aria-label="Directional movement stick. Hold and drag in the direction you want to sail."
+        data-tour-target="helm"
+        title="Hold and drag toward the direction you want to sail"
       >
         {/* Crosshair guides inside pad */}
         <div className="absolute inset-3 rounded-full border border-current/15 pointer-events-none" />
-        <span className="absolute top-1.5 text-[8px] font-mono opacity-60 text-white pointer-events-none">FWD</span>
-        <span className="absolute bottom-1.5 text-[8px] font-mono opacity-60 text-white pointer-events-none">REV</span>
+        <span className="absolute top-1.5 text-[8px] font-mono opacity-70 text-white pointer-events-none">UP</span>
+        <span className="absolute bottom-1.5 text-[8px] font-mono opacity-70 text-white pointer-events-none">DOWN</span>
 
         {/* Draggable Thumb Knob */}
         <div
@@ -196,48 +175,12 @@ export function PubgMobileControls({
         </div>
       </div>
 
-      {/* Bottom-Right PUBG Circular Action Cluster (Boost + Open Port Manifest) */}
-      <div className="pointer-events-auto absolute bottom-[68px] right-4 flex items-end gap-2.5">
-        <button
-          type="button"
-          onPointerDown={(e) => {
-            e.stopPropagation();
-            setBoosting(true);
-            onEngageJoystick();
-            if (steerInputRef.current.forward === 0) {
-              steerInputRef.current.forward = 1.5;
-            } else {
-              steerInputRef.current.forward *= 1.5;
-            }
-          }}
-          onPointerUp={() => {
-            setBoosting(false);
-            steerInputRef.current.forward = 0;
-          }}
-          onPointerLeave={() => {
-            if (boosting) {
-              setBoosting(false);
-              steerInputRef.current.forward = 0;
-            }
-          }}
-          className={`w-12 h-12 rounded-full flex flex-col items-center justify-center text-[9px] font-bold touch-none transition-all cursor-pointer border-2 ${
-            boosting
-              ? 'scale-95 bg-amber-400 text-slate-950 border-white shadow-[0_0_20px_rgba(251,191,36,0.7)]'
-              : isV2
-                ? 'bg-[#081528]/70 text-cyan-200 border-cyan-400/45 backdrop-blur-md'
-                : isV3
-                  ? 'bg-[#fffdf8]/85 text-slate-900 border-slate-900'
-                  : 'bg-slate-900/45 text-white border-white/60 backdrop-blur-md'
-          }`}
-          aria-label="Boost throttle"
-        >
-          <Zap className="w-4 h-4" />
-          <span>BOOST</span>
-        </button>
-
+      {/* Quick access to the selected port's details. */}
+      <div className="pointer-events-auto absolute bottom-[calc(68px_+_env(safe-area-inset-bottom))] right-4">
         <button
           type="button"
           onClick={onOpenManifest}
+          data-tour-target="manifest"
           className={`w-14 h-14 rounded-full flex flex-col items-center justify-center text-[9px] font-bold cursor-pointer transition-transform active:scale-95 border-2 shadow-xl ${
             isV2
               ? 'bg-cyan-400 text-slate-950 border-cyan-100 shadow-[0_0_24px_rgba(34,211,238,0.45)]'

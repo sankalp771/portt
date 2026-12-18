@@ -18,6 +18,7 @@ export function App() {
   const [activePortIndex, setActivePortIndex] = useState<number>(0);
   const [freeSail, setFreeSail] = useState<boolean>(false);
   const [manifestOpen, setManifestOpen] = useState<boolean>(false);
+  const [tourStep, setTourStep] = useState<number | null>(null);
   const [helpOpen, setHelpOpen] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('portyard_help_seen') !== '1';
@@ -42,6 +43,7 @@ export function App() {
 
   const handleCloseHelp = useCallback(() => {
     setHelpOpen(false);
+    setTourStep(null);
     try {
       sessionStorage.setItem('portyard_help_seen', '1');
     } catch {
@@ -86,7 +88,7 @@ export function App() {
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement | null;
     if (target && target.closest('.pointer-events-auto')) return;
-    if (manifestOpen || helpOpen) return;
+    if (manifestOpen || (helpOpen && tourStep === null)) return;
     orbitDeltaRef.current.dragging = true;
     dragLastRef.current = { x: e.clientX, y: e.clientY };
   };
@@ -107,7 +109,7 @@ export function App() {
 
   return (
     <main
-      className="relative w-screen h-[100dvh] overflow-hidden font-sans"
+      className={`relative w-screen h-[100dvh] overflow-hidden font-sans ${tourStep ? `tour-step-${tourStep}` : ''}`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -142,7 +144,7 @@ export function App() {
         steerInputRef={steerInputRef}
       />
 
-      <HelpIntroOverlay open={helpOpen} version={version} onClose={handleCloseHelp} />
+      <HelpIntroOverlay open={helpOpen} version={version} onClose={handleCloseHelp} onStepChange={setTourStep} />
     </main>
   );
 }

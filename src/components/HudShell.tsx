@@ -69,7 +69,7 @@ export function HudShell({
 
   return (
     <>
-      {/* Mobile PUBG Controls (Compass, Central Reticle, Left Joystick, Right Boost/Dock) */}
+      {/* Mobile compass, directional stick, and port details shortcut */}
       <PubgMobileControls
         version={version}
         heading={telemetry.heading}
@@ -80,7 +80,7 @@ export function HudShell({
         onOpenManifest={() => onSetManifestOpen(true)}
       />
 
-      <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-2.5 sm:p-5">
+      <div className="pointer-events-none fixed inset-0 z-30 flex flex-col justify-between p-2.5 pb-[max(10px,env(safe-area-inset-bottom))] sm:p-5">
         {/* TOP BAR */}
         <header className="flex items-center justify-between gap-2">
           {/* Left: Brand */}
@@ -115,6 +115,7 @@ export function HudShell({
             <button
               type="button"
               onClick={onToggleFreeSail}
+              data-tour-target="helm"
               title="Toggle between guided route and free-sail steering"
               className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
                 freeSail
@@ -135,7 +136,7 @@ export function HudShell({
               onClick={onOpenHelp}
               title="Controls & Guide"
               aria-label="Open controls guide"
-              className={`p-1.5 sm:px-2.5 sm:py-1.5 inline-flex items-center gap-1 text-xs font-semibold cursor-pointer ${chipSurface}`}
+              className={`min-h-10 min-w-10 p-2 sm:px-2.5 sm:py-1.5 inline-flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer ${chipSurface}`}
             >
               <HelpCircle className={`w-4 h-4 ${isV2 ? 'text-cyan-300' : isV3 ? '' : v1Accent}`} />
               <span className="hidden sm:inline">Guide</span>
@@ -148,6 +149,7 @@ export function HudShell({
           <button
             type="button"
             onClick={() => onSetManifestOpen(true)}
+            data-tour-target="manifest"
             className={`pointer-events-auto inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold cursor-pointer transition-transform active:scale-95 ${chipSurface}`}
           >
             <span className="font-mono opacity-75">{activePort.code}</span>
@@ -177,6 +179,7 @@ export function HudShell({
                     key={port.id}
                     type="button"
                     onClick={() => onSelectPort(port.index)}
+                    data-tour-target="ports"
                     className={`flex items-center justify-between gap-3 px-3 py-1.5 text-left text-xs rounded-full transition-all cursor-pointer ${
                       active
                         ? isV2
@@ -244,6 +247,7 @@ export function HudShell({
             <button
               type="button"
               onClick={() => onSetManifestOpen(true)}
+              data-tour-target="manifest"
               className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
                 isV2
                   ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 rounded-full hover:brightness-110'
@@ -272,7 +276,8 @@ export function HudShell({
                 key={port.id}
                 type="button"
                 onClick={() => onSelectPort(port.index)}
-                className={`px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
+                data-tour-target="ports"
+                className={`min-h-10 px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
                   active
                     ? isV2
                       ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 rounded-full shadow-[0_0_16px_rgba(34,211,238,0.4)]'
@@ -292,7 +297,7 @@ export function HudShell({
       {/* ON-DEMAND PORT MANIFEST MODAL (Only appears when user clicks Inspect / Open Manifest!) */}
       {manifestOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-3 sm:p-6 bg-slate-950/50 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-6 bg-slate-950/50 backdrop-blur-sm"
           onClick={() => onSetManifestOpen(false)}
         >
           <div

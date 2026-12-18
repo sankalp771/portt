@@ -23,6 +23,7 @@ export function VersionSwitcher({ version, onChange }: VersionSwitcherProps) {
       }`}
       role="tablist"
       aria-label="Visual theme versions"
+      data-tour-target="themes"
     >
       {VERSION_IDS.map((id) => {
         const active = version === id;
@@ -34,7 +35,7 @@ export function VersionSwitcher({ version, onChange }: VersionSwitcherProps) {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(id)}
-            className={`px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+            className={`min-h-10 px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
               isV2
                 ? active
                   ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 rounded-full shadow-[0_0_16px_rgba(34,211,238,0.45)]'

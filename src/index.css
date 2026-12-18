@@ -27,3 +27,42 @@ body,
   background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
+
+@keyframes portyard-tour-pulse {
+  0%,
+  100% {
+    outline-color: rgba(56, 189, 248, 0.9);
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.65);
+    filter: brightness(1.08);
+  }
+  55% {
+    outline-color: rgba(56, 189, 248, 1);
+    box-shadow: 0 0 0 8px rgba(56, 189, 248, 0);
+    filter: brightness(1.22);
+  }
+}
+
+.tour-step-1 [data-tour-target="ports"],
+.tour-step-2 [data-tour-target="manifest"],
+.tour-step-3 [data-tour-target="helm"],
+.tour-step-4 [data-tour-target="themes"] {
+  position: relative;
+  z-index: 2;
+  outline: 2px solid rgba(56, 189, 248, 0.9);
+  outline-offset: 4px;
+  animation: portyard-tour-pulse 1.25s ease-in-out infinite;
+}
+
+.tour-stick-demo {
+  animation: portyard-tour-pulse 1.25s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-step-1 [data-tour-target="ports"],
+  .tour-step-2 [data-tour-target="manifest"],
+  .tour-step-3 [data-tour-target="helm"],
+  .tour-step-4 [data-tour-target="themes"],
+  .tour-stick-demo {
+    animation: none;
+  }
+}

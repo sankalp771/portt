@@ -21,8 +21,8 @@ export interface TelemetrySnapshot {
 }
 
 export interface SteerInput {
-  forward: number; // -1.65..1.65
-  turn: number;    // -1.15..1.15
+  forward: number; // Mobile stick: up/down travel direction (-1..1)
+  turn: number;    // Mobile stick: left/right travel direction (-1..1)
 }
 
 interface HarborWorldProps {
@@ -124,21 +124,45 @@ function HarborWorld({
         onPortChange(nearPort);
       }
     } else {
-      // Free-Sail / PUBG Thumbstick physics
+      // Mobile stick points directly toward the desired travel direction.
       const k = keysRef.current;
       const keyForward = (k['w'] || k['arrowup'] ? 1 : 0) - (k['s'] || k['arrowdown'] ? 1 : 0);
       const keyTurn = (k['a'] || k['arrowleft'] ? 1 : 0) - (k['d'] || k['arrowright'] ? 1 : 0);
 
-      const forwardInput = THREE.MathUtils.clamp(keyForward + steerInputRef.current.forward, -1.65, 1.65);
-      const turnInput = THREE.MathUtils.clamp(keyTurn + steerInputRef.current.turn, -1.35, 1.35);
+      const stickX = THREE.MathUtils.clamp(steerInputRef.current.turn, -1, 1);
+      const stickY = THREE.MathUtils.clamp(steerInputRef.current.forward, -1, 1);
+      const stickMagnitude = Math.min(1, Math.hypot(stickX, stickY));
 
-      freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, forwardInput * 9.5, 4.5, dt);
-      freeYawRef.current += turnInput * 2.1 * dt;
+      if (stickMagnitude > 0.025) {
+        const cameraForward = new THREE.Vector3();
+        camera.getWorldDirection(cameraForward);
+        cameraForward.y = 0;
+        cameraForward.normalize();
 
-      const dirX = Math.sin(freeYawRef.current);
-      const dirZ = Math.cos(freeYawRef.current);
-      freePosRef.current.x = THREE.MathUtils.clamp(freePosRef.current.x + dirX * freeSpeedRef.current * dt, -38, 38);
-      freePosRef.current.z = THREE.MathUtils.clamp(freePosRef.current.z + dirZ * freeSpeedRef.current * dt, -32, 38);
+        const cameraRight = new THREE.Vector3(-cameraForward.z, 0, cameraForward.x);
+        const moveDirection = cameraRight.multiplyScalar(stickX).addScaledVector(cameraForward, stickY).normalize();
+        const targetYaw = Math.atan2(moveDirection.x, moveDirection.z);
+        let yawDiff = targetYaw - freeYawRef.current;
+        while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+        while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+        freeYawRef.current += yawDiff * Math.min(1, dt * 8);
+        freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, stickMagnitude * 9.5, 7, dt);
+        freePosRef.current.addScaledVector(moveDirection, freeSpeedRef.current * dt);
+      } else {
+        // Keyboard steering remains throttle + rudder on desktop.
+        const forwardInput = THREE.MathUtils.clamp(keyForward, -1, 1);
+        const turnInput = THREE.MathUtils.clamp(keyTurn, -1, 1);
+        freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, forwardInput * 9.5, 4.5, dt);
+        freeYawRef.current += turnInput * 2.1 * dt;
+
+        const dirX = Math.sin(freeYawRef.current);
+        const dirZ = Math.cos(freeYawRef.current);
+        freePosRef.current.x += dirX * freeSpeedRef.current * dt;
+        freePosRef.current.z += dirZ * freeSpeedRef.current * dt;
+      }
+
+      freePosRef.current.x = THREE.MathUtils.clamp(freePosRef.current.x, -38, 38);
+      freePosRef.current.z = THREE.MathUtils.clamp(freePosRef.current.z, -32, 38);
 
       ship.position.copy(freePosRef.current);
       ship.rotation.y = freeYawRef.current;
