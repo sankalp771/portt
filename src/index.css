@@ -53,16 +53,11 @@ body,
   animation: portyard-tour-pulse 1.25s ease-in-out infinite;
 }
 
-.tour-stick-demo {
-  animation: portyard-tour-pulse 1.25s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tour-step-1 [data-tour-target="ports"],
   .tour-step-2 [data-tour-target="manifest"],
   .tour-step-3 [data-tour-target="helm"],
-  .tour-step-4 [data-tour-target="themes"],
-  .tour-stick-demo {
+  .tour-step-4 [data-tour-target="themes"] {
     animation: none;
   }
 }

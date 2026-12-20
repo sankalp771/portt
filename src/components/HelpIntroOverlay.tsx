@@ -1,78 +1,94 @@
-import { useEffect, useState } from 'react';
-import {
-  Anchor,
-  ArrowLeft,
-  ArrowRight,
-  Compass,
-  Eye,
-  Gamepad2,
-  Move,
-  Package,
-  Ship,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Compass, Eye, Gamepad2, Ship, Sparkles, X } from 'lucide-react';
 import { VersionId } from '../types/portfolio';
 
 interface HelpIntroOverlayProps {
   open: boolean;
   version: VersionId;
+  portSailing: boolean;
+  portArrival: number;
   onClose: () => void;
   onStepChange: (step: number | null) => void;
 }
 
 const TOUR_STEPS = [
-  {
-    title: 'Pick a port',
-    description: 'Each stop is a section of the portfolio: intro, skills, projects, experience, and contact.',
-    mobileAction: 'Tap a port chip along the bottom edge.',
-    desktopAction: 'Choose a port from the list on the right, or click its marker in the harbor.',
-    result: 'The ship sails there automatically. Tap another port any time to change destinations.',
-    visual: 'ports',
-    icon: Compass,
-  },
-  {
-    title: 'Open the details',
-    description: 'A port is a preview. Open its manifest to read the full section and follow project or contact links.',
-    mobileAction: 'Tap the port name near the top, or the round anchor button at bottom-right.',
-    desktopAction: 'Select Open Manifest in the card at bottom-left.',
-    result: 'Skills, project details, career history, and contact options appear in a scrollable panel.',
-    visual: 'manifest',
-    icon: Eye,
-  },
-  {
-    title: 'Take the helm',
-    description: 'Want to explore the water yourself? Free sailing is optional; the port chips always remain available.',
-    mobileAction: 'Press and drag the left stick toward where you want to sail. Move it farther from center to go faster; release and the boat slows to a stop.',
-    desktopAction: 'Turn on Free Sail and use WASD or arrow keys to steer. Drag the water to orbit the camera.',
-    result: 'On a phone, drag an open area of water to orbit the camera. Tap a port chip to return to the guided route.',
-    visual: 'helm',
-    icon: Gamepad2,
-  },
-  {
-    title: 'Choose a look',
-    description: 'Switch between three visual versions whenever you like. Your current port stays selected.',
-    mobileAction: 'Tap V1, V2, or V3 in the switcher at the top.',
-    desktopAction: 'Use the V1, V2, or V3 switcher in the top bar.',
-    result: 'Need these tips again? Tap Guide in the top bar.',
-    visual: 'themes',
-    icon: Sparkles,
-  },
+  { title: 'Pick a port', phone: 'Tap any port. The boat sails there.', desktop: 'Click any port. The boat sails there.', target: 'ports', icon: Compass },
+  { title: 'Open the details', phone: 'Tap the highlighted port banner to inspect.', desktop: 'Tap Open Manifest.', target: 'manifest', icon: Eye },
+  { title: 'Choose how to sail', phone: 'Drag the stick to steer. Release to stop.', desktop: 'Guided: scroll the mouse wheel or use two fingers on a trackpad. Free Sail: steer with WASD or arrow keys; drag the sea to look around.', target: 'helm', icon: Gamepad2 },
+  { title: 'Change the view', phone: 'Tap V1, V2, or V3 to switch the harbor look.', desktop: 'Tap V1, V2, or V3 to switch the harbor look.', target: 'themes', icon: Sparkles },
 ] as const;
 
-export function HelpIntroOverlay({ open, version, onClose, onStepChange }: HelpIntroOverlayProps) {
+interface Spotlight {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+}
+
+export function HelpIntroOverlay({ open, version, portSailing, portArrival, onClose, onStepChange }: HelpIntroOverlayProps) {
   const [started, setStarted] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
+  const handledArrivalRef = useRef(0);
 
   useEffect(() => {
     if (!open) return;
     setStarted(false);
     setStepIndex(0);
+    handledArrivalRef.current = portArrival;
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !started || stepIndex !== 0 || portArrival <= handledArrivalRef.current) return;
+    handledArrivalRef.current = portArrival;
+    setStepIndex(1);
+  }, [open, portArrival, started, stepIndex]);
 
   useEffect(() => {
     onStepChange(open && started ? stepIndex + 1 : null);
   }, [open, onStepChange, started, stepIndex]);
+
+  useEffect(() => {
+    if (!open || !started) {
+      setSpotlight(null);
+      return;
+    }
+
+    const selector = `[data-tour-target="${TOUR_STEPS[stepIndex].target}"]`;
+    const measureTarget = () => {
+      const targets = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((element) => {
+        const rect = element.getBoundingClientRect();
+        const style = window.getComputedStyle(element);
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 0 && rect.height > 0;
+      });
+
+      if (targets.length === 0) {
+        setSpotlight(null);
+        return;
+      }
+
+      const rects = targets.map((target) => target.getBoundingClientRect());
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const top = Math.min(...rects.map((rect) => rect.top));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      const bottom = Math.max(...rects.map((rect) => rect.bottom));
+      setSpotlight({
+        x: left + (right - left) / 2,
+        y: top + (bottom - top) / 2,
+        rx: (right - left) / 2 + 24,
+        ry: (bottom - top) / 2 + 20,
+      });
+    };
+
+    const frame = window.requestAnimationFrame(measureTarget);
+    window.addEventListener('resize', measureTarget);
+    window.visualViewport?.addEventListener('resize', measureTarget);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', measureTarget);
+      window.visualViewport?.removeEventListener('resize', measureTarget);
+    };
+  }, [open, started, stepIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -96,208 +112,100 @@ export function HelpIntroOverlay({ open, version, onClose, onStepChange }: HelpI
     : isV3
       ? 'bg-[#fffdf8] border-2 border-slate-900 text-slate-900 shadow-[8px_8px_0px_#0f172a]'
       : 'bg-[#f8fcff] border border-sky-200 text-slate-950 shadow-[0_24px_80px_rgba(15,23,42,0.32)]';
-
   const accent = isV2 ? 'text-cyan-300' : isV3 ? 'text-[#d95d39]' : 'text-sky-700';
   const mutedText = isV2 ? 'text-slate-300' : 'text-slate-600';
-  const surface = isV2
-    ? 'bg-slate-900/70 border-cyan-400/20'
-    : isV3
-      ? 'bg-amber-50 border-slate-900'
-      : 'bg-white border-sky-200';
   const primaryButton = isV2
     ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-full'
     : isV3
       ? 'bg-[#d95d39] hover:bg-[#c54d2b] text-white rounded-xl border-2 border-slate-900'
       : 'bg-sky-700 hover:bg-sky-800 text-white rounded-full';
 
-  const renderVisual = () => {
-    if (step.visual === 'ports') {
-      return (
-        <div className="flex flex-wrap gap-1.5" aria-hidden="true">
-          {['PT-01 · Intro', 'PT-02 · Skills', 'PT-03 · Work', 'PT-04 · Career', 'PT-05 · Contact'].map((port, index) => (
-            <span
-              key={port}
-              className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                index === 2
-                  ? isV2
-                    ? 'bg-cyan-400 text-slate-950'
-                    : isV3
-                      ? 'bg-[#d95d39] text-white'
-                      : 'bg-sky-700 text-white'
-                  : isV2
-                    ? 'bg-white/10 text-cyan-100'
-                    : isV3
-                      ? 'bg-amber-100 text-slate-800'
-                      : 'bg-sky-50 text-slate-700'
-              }`}
-            >
-              {port}
-            </span>
-          ))}
-        </div>
-      );
-    }
-
-    if (step.visual === 'manifest') {
-      return (
-        <div className={`flex items-center gap-3 rounded-2xl border p-3 ${surface}`} aria-hidden="true">
-          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${isV2 ? 'bg-cyan-400/15' : isV3 ? 'bg-amber-100' : 'bg-sky-100'}`}>
-            <Package className={`h-5 w-5 ${accent}`} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className={`text-[10px] font-mono uppercase tracking-wider ${accent}`}>Port manifest</div>
-            <div className="truncate text-sm font-bold">Projects, skills &amp; contact details</div>
-          </div>
-          <ArrowRight className={`h-4 w-4 shrink-0 ${accent}`} />
-        </div>
-      );
-    }
-
-    if (step.visual === 'helm') {
-      return (
-        <div className="flex items-center justify-between gap-4" aria-hidden="true">
-          <div className={`flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 ${surface}`}>
-            <div className={`tour-stick-demo flex h-9 w-9 items-center justify-center rounded-full ${isV2 ? 'bg-cyan-400 text-slate-950' : isV3 ? 'bg-[#d95d39] text-white' : 'bg-sky-700 text-white'}`}>
-              <Move className="h-4 w-4" />
-            </div>
-          </div>
-          <div className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border px-3 py-3 text-xs font-semibold ${surface}`}>
-            <span className="inline-flex items-center gap-1"><Move className="h-3.5 w-3.5" /> Drag to move</span>
-            <span className={`inline-flex items-center gap-1 ${accent}`}>Farther = faster</span>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className={`flex items-center gap-2 rounded-2xl border p-2 ${surface}`} aria-hidden="true">
-        {(['V1', 'V2', 'V3'] as const).map((label, index) => (
-          <span
-            key={label}
-            className={`flex-1 rounded-xl px-3 py-2 text-center text-xs font-bold ${
-              index === Number(version) - 1
-                ? isV2
-                  ? 'bg-cyan-400 text-slate-950'
-                  : isV3
-                    ? 'bg-[#d95d39] text-white'
-                    : 'bg-sky-700 text-white'
-                : isV2
-                  ? 'text-cyan-100'
-                  : 'text-slate-600'
-            }`}
-          >
-            {label}
-          </span>
-        ))}
-      </div>
-    );
-  };
+  const maskImage = spotlight
+    ? `radial-gradient(ellipse ${spotlight.rx}px ${spotlight.ry}px at ${spotlight.x}px ${spotlight.y}px, transparent 0%, transparent 74%, black 100%)`
+    : 'none';
 
   return (
-    <div className={`fixed inset-0 flex items-center justify-center overflow-y-auto px-3 py-3 sm:px-5 sm:py-6 ${started ? 'pointer-events-none z-40 bg-slate-950/20' : 'z-50 bg-slate-950/75 backdrop-blur-md'}`}>
+    <div
+      className={`fixed inset-0 ${started ? 'pointer-events-none z-40' : 'z-50 flex items-center justify-center overflow-y-auto bg-slate-950/75 px-3 py-3 backdrop-blur-md sm:px-5 sm:py-6'}`}
+    >
+      {started && !portSailing && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-slate-950/45 backdrop-blur-md"
+          style={{ maskImage, WebkitMaskImage: maskImage }}
+        />
+      )}
+
       <section
         role="dialog"
         aria-modal={!started}
         aria-labelledby="tour-title"
-        className={`${started ? 'pointer-events-auto fixed left-1/2 top-[max(4.5rem,10vh)] z-[70] max-h-[78dvh] -translate-x-1/2' : 'pointer-events-auto relative my-auto max-h-[calc(100dvh-1.5rem)]'} flex w-full max-w-lg flex-col overflow-hidden rounded-3xl transition-all ${panelSurface} ${
-          isV3 ? '' : 'border'
-        }`}
+        className={`${started ? 'pointer-events-auto fixed left-1/2 top-[max(4.5rem,10vh)] z-[70] max-h-[78dvh] -translate-x-1/2' : 'pointer-events-auto relative my-auto max-h-[calc(100dvh-1.5rem)]'} flex w-full max-w-sm flex-col overflow-hidden rounded-3xl transition-all ${panelSurface}`}
       >
-        <header className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3.5 sm:px-6">
+        <header className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
             <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${isV2 ? 'bg-cyan-400/15' : isV3 ? 'bg-amber-100' : 'bg-sky-100'}`}>
               {started ? <StepIcon className={`h-5 w-5 ${accent}`} /> : <Ship className={`h-5 w-5 ${accent}`} />}
             </div>
             <div className="min-w-0">
-              <div className={`truncate text-[10px] font-mono uppercase tracking-[0.16em] ${accent}`}>Your first voyage</div>
-              <div className={`text-[11px] ${mutedText}`}>{started ? `Step ${stepIndex + 1} of ${TOUR_STEPS.length}` : 'A quick interactive guide'}</div>
+              <div className={`truncate text-[10px] font-mono uppercase tracking-[0.16em] ${accent}`}>Portfolio at Sea</div>
+              <div className={`text-[11px] ${mutedText}`}>{started ? `Step ${stepIndex + 1} of ${TOUR_STEPS.length}` : 'Quick first-time help'}</div>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Skip walkthrough and close"
+            aria-label="Close help"
             className={`ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${isV2 ? 'hover:bg-white/10' : 'hover:bg-slate-200/70'}`}
           >
             <X className="h-5 w-5" />
           </button>
         </header>
 
-        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
           {!started ? (
             <div className="py-1">
-              <div className={`mb-2 inline-flex items-center gap-1.5 text-xs font-semibold ${accent}`}>
+              <div className={`mb-1 inline-flex items-center gap-1.5 text-xs font-semibold ${accent}`}>
                 <Sparkles className="h-4 w-4" /> Welcome aboard
               </div>
-              <h1 id="tour-title" className="font-display text-2xl font-bold leading-tight sm:text-3xl">
-                Your portfolio is a harbor.
-              </h1>
-              <p className={`mt-2 text-sm leading-relaxed ${mutedText}`}>
-                Tap a port to travel, open it to see the work, and explore the harbor at your own pace. This quick tour shows you exactly where to tap.
-              </p>
-              <div className={`mt-4 flex items-center gap-2.5 rounded-2xl border p-3 ${surface}`}>
-                <Compass className={`h-5 w-5 shrink-0 ${accent}`} />
-                <p className={`text-xs leading-relaxed ${mutedText}`}>
-                  Four short steps. You can skip any time, and reopen this guide from the <strong>Guide</strong> button.
-                </p>
-              </div>
+              <h1 id="tour-title" className="font-display text-2xl font-bold leading-tight">Explore the harbor.</h1>
+              <p className={`mt-1.5 text-sm leading-relaxed ${mutedText}`}>Four quick tips show you where to tap.</p>
             </div>
           ) : (
-            <div key={stepIndex} className="animate-fadeIn">
-              <div className="mb-1 flex items-center gap-2">
-                <span className={`font-mono text-xs font-bold ${accent}`}>0{stepIndex + 1}</span>
-                <span className={`h-px flex-1 ${isV2 ? 'bg-cyan-300/25' : isV3 ? 'bg-slate-300' : 'bg-sky-200'}`} />
-                <span className={`text-[10px] font-mono ${mutedText}`}>{stepIndex + 1}/{TOUR_STEPS.length}</span>
-              </div>
-              <h1 id="tour-title" className="font-display text-2xl font-bold leading-tight sm:text-3xl">{step.title}</h1>
-              <p className={`mt-1.5 text-sm leading-relaxed ${mutedText}`}>{step.description}</p>
-              <p className={`mt-2 text-xs font-bold ${accent}`}>Tap the pulsing control to try it, or press Next.</p>
-
-              <div className="mt-4">{renderVisual()}</div>
-
-              <div className={`mt-4 rounded-2xl border p-3.5 ${surface}`}>
-                <div className={`mb-1.5 flex items-center gap-2 text-xs font-bold ${accent}`}>
-                  {stepIndex === 2 ? <Gamepad2 className="h-4 w-4" /> : <Anchor className="h-4 w-4" />}
-                  <span className="md:hidden">On your phone</span>
-                  <span className="hidden md:inline">On desktop</span>
+            <div key={stepIndex} className="animate-fadeIn py-1">
+              <h1 id="tour-title" className="font-display text-2xl font-bold leading-tight">{step.title}</h1>
+              <div className={`mt-3 flex items-center gap-3 rounded-2xl border p-3.5 ${isV2 ? 'bg-slate-900/70 border-cyan-400/20' : isV3 ? 'bg-amber-50 border-slate-900' : 'bg-white border-sky-200'}`}>
+                <StepIcon className={`h-5 w-5 shrink-0 ${accent}`} />
+                <div>
+                  <div className={`mb-0.5 text-[9px] font-mono uppercase tracking-wider ${accent}`}>
+                    <span className="md:hidden">On your phone</span>
+                    <span className="hidden md:inline">On desktop</span>
+                  </div>
+                  <p className="text-sm font-semibold leading-snug md:hidden">{step.phone}</p>
+                  <p className="hidden text-sm font-semibold leading-snug md:block">{step.desktop}</p>
                 </div>
-                <p className="text-sm font-semibold leading-snug md:hidden">{step.mobileAction}</p>
-                <p className="hidden text-sm font-semibold leading-snug md:block">{step.desktopAction}</p>
               </div>
-
-              <p className={`mt-3 flex items-start gap-2 text-xs leading-relaxed ${mutedText}`}>
-                <span className={`mt-0.5 shrink-0 ${accent}`}><ArrowRight className="h-3.5 w-3.5" /></span>
-                <span>{step.result}</span>
-              </p>
             </div>
           )}
         </div>
 
-        <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-current/10 px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:pb-4">
+        <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-current/10 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:pb-3">
           {started ? (
             <div className="flex items-center justify-between gap-3 py-1">
-              <div className="flex items-center justify-center gap-1.5 sm:justify-start" aria-label={`Step ${stepIndex + 1} of ${TOUR_STEPS.length}`}>
-              {TOUR_STEPS.map((tourStep, index) => (
-                <span key={tourStep.title} className={`h-1.5 rounded-full transition-all ${index === stepIndex ? `w-6 ${isV2 ? 'bg-cyan-300' : isV3 ? 'bg-[#d95d39]' : 'bg-sky-700'}` : `w-1.5 ${isV2 ? 'bg-white/25' : 'bg-slate-300'}`}`} />
-              ))}
+              <div className="flex items-center gap-1.5" aria-label={`Step ${stepIndex + 1} of ${TOUR_STEPS.length}`}>
+                {TOUR_STEPS.map((tourStep, index) => (
+                  <span key={tourStep.title} className={`h-1.5 rounded-full transition-all ${index === stepIndex ? `w-6 ${isV2 ? 'bg-cyan-300' : isV3 ? 'bg-[#d95d39]' : 'bg-sky-700'}` : `w-1.5 ${isV2 ? 'bg-white/25' : 'bg-slate-300'}`}`} />
+                ))}
               </div>
-              <button type="button" onClick={onClose} className={`min-h-10 px-2 text-xs font-semibold ${mutedText}`}>
-                Skip tour
-              </button>
+              <button type="button" onClick={onClose} className={`min-h-10 px-2 text-xs font-semibold ${mutedText}`}>Skip</button>
             </div>
           ) : (
-            <button type="button" onClick={onClose} className={`min-h-11 px-4 text-sm font-semibold ${mutedText}`}>
-              Skip to harbor
-            </button>
+            <button type="button" onClick={onClose} className={`min-h-11 px-4 text-sm font-semibold ${mutedText}`}>Skip help</button>
           )}
 
           <div className="flex gap-2">
             {started && stepIndex > 0 && (
-              <button
-                type="button"
-                onClick={() => setStepIndex((index) => Math.max(0, index - 1))}
-                className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-current/15 px-4 text-sm font-semibold ${mutedText}`}
-              >
+              <button type="button" onClick={() => setStepIndex((index) => Math.max(0, index - 1))} className={`inline-flex min-h-11 items-center justify-center gap-1 rounded-full border border-current/15 px-4 text-sm font-semibold ${mutedText}`}>
                 <ArrowLeft className="h-4 w-4" /> Back
               </button>
             )}
@@ -310,7 +218,7 @@ export function HelpIntroOverlay({ open, version, onClose, onStepChange }: HelpI
               }}
               className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 px-5 text-sm font-bold transition-colors sm:flex-none ${primaryButton}`}
             >
-              {!started ? 'Start the tour' : stepIndex === TOUR_STEPS.length - 1 ? 'Explore the harbor' : 'Next'}
+              {!started ? 'Start' : stepIndex === TOUR_STEPS.length - 1 ? 'Explore' : 'Next'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

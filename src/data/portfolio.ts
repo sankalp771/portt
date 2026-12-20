@@ -75,7 +75,7 @@ export const PORTS: PortDefinition[] = [
 
 export const PORTFOLIO_DATA: PortfolioData = {
   captainName: 'Sankalp Pandey',
-  shipName: 'Sankalp Pandey · Portfolio',
+  shipName: 'Portfolio at Sea',
   role: 'Software Developer & Product Builder',
   tagline: 'Building useful software from first idea to real-world delivery.',
   bio: 'I’m a software developer who likes understanding a problem and the system around it before shaping a practical solution. I work end to end—choosing an architecture that fits, building in small iterations, and staying close to users, clients, and stakeholders through deployment and what comes next. I’m especially drawn to backend systems and agentic AI; at hackathons and tech events, I bring the same curiosity to ideation, fast demos, and presenting what I’ve built.',

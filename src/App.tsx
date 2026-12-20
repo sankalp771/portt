@@ -19,6 +19,8 @@ export function App() {
   const [freeSail, setFreeSail] = useState<boolean>(false);
   const [manifestOpen, setManifestOpen] = useState<boolean>(false);
   const [tourStep, setTourStep] = useState<number | null>(null);
+  const [tourPortSailing, setTourPortSailing] = useState(false);
+  const [tourPortArrival, setTourPortArrival] = useState(0);
   const [helpOpen, setHelpOpen] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('portyard_help_seen') !== '1';
@@ -44,6 +46,7 @@ export function App() {
   const handleCloseHelp = useCallback(() => {
     setHelpOpen(false);
     setTourStep(null);
+    setTourPortSailing(false);
     try {
       sessionStorage.setItem('portyard_help_seen', '1');
     } catch {
@@ -59,10 +62,24 @@ export function App() {
   }, []);
 
   const handleSelectPort = useCallback((index: number) => {
+    if (helpOpen && tourStep === 1) setTourPortSailing(true);
     setFreeSail(false);
     setActivePortIndex(index);
     setTargetProgress(getPortRouteProgressNear(telemetry.progress, index));
-  }, [telemetry.progress]);
+  }, [helpOpen, telemetry.progress, tourStep]);
+
+  const handleTelemetry = useCallback((nextTelemetry: TelemetrySnapshot) => {
+    setTelemetry(nextTelemetry);
+    if (
+      tourPortSailing &&
+      !freeSail &&
+      Math.abs(nextTelemetry.progress - targetProgress) < 0.012 &&
+      nextTelemetry.knots < 1
+    ) {
+      setTourPortSailing(false);
+      setTourPortArrival((arrival) => arrival + 1);
+    }
+  }, [freeSail, targetProgress, tourPortSailing]);
 
   const handleEngageJoystick = useCallback(() => {
     setFreeSail(true);
@@ -71,7 +88,7 @@ export function App() {
   // Desktop scroll-to-sail when wheeling outside scrollable modals
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
-      if (freeSail || manifestOpen || helpOpen) return;
+      if (freeSail || manifestOpen || (helpOpen && tourStep !== 3)) return;
       const target = e.target as HTMLElement | null;
       if (target && target.closest('.overflow-y-auto')) {
         return;
@@ -82,7 +99,7 @@ export function App() {
 
     window.addEventListener('wheel', onWheel, { passive: false });
     return () => window.removeEventListener('wheel', onWheel);
-  }, [freeSail, manifestOpen, helpOpen]);
+  }, [freeSail, manifestOpen, helpOpen, tourStep]);
 
   // Drag anywhere on canvas to orbit camera around ship & docks
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -124,7 +141,7 @@ export function App() {
           steerInputRef={steerInputRef}
           orbitDeltaRef={orbitDeltaRef}
           onPortChange={setActivePortIndex}
-          onTelemetry={setTelemetry}
+          onTelemetry={handleTelemetry}
           onSelectPort={handleSelectPort}
         />
       </div>
@@ -144,7 +161,14 @@ export function App() {
         steerInputRef={steerInputRef}
       />
 
-      <HelpIntroOverlay open={helpOpen} version={version} onClose={handleCloseHelp} onStepChange={setTourStep} />
+      <HelpIntroOverlay
+        open={helpOpen}
+        version={version}
+        portSailing={tourPortSailing}
+        portArrival={tourPortArrival}
+        onClose={handleCloseHelp}
+        onStepChange={setTourStep}
+      />
     </main>
   );
 }

@@ -134,12 +134,12 @@ export function HudShell({
             <button
               type="button"
               onClick={onOpenHelp}
-              title="Controls & Guide"
-              aria-label="Open controls guide"
+              title="Help"
+              aria-label="Open Help"
               className={`min-h-10 min-w-10 p-2 sm:px-2.5 sm:py-1.5 inline-flex items-center justify-center gap-1 text-xs font-semibold cursor-pointer ${chipSurface}`}
             >
               <HelpCircle className={`w-4 h-4 ${isV2 ? 'text-cyan-300' : isV3 ? '' : v1Accent}`} />
-              <span className="hidden sm:inline">Guide</span>
+              <span className="hidden sm:inline">Help</span>
             </button>
           </div>
         </header>
@@ -222,7 +222,7 @@ export function HudShell({
 
         {/* DESKTOP COMPACT DOCKING TOAST + CONTROLS HINT */}
         <div className="hidden md:flex items-end justify-between gap-4">
-          <div className={`pointer-events-auto flex items-center gap-3 px-4 py-2.5 max-w-md ${cardSurface}`}>
+          <div data-tour-target="manifest" className={`pointer-events-auto flex items-center gap-3 px-4 py-2.5 max-w-md ${cardSurface}`}>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span
@@ -245,7 +245,6 @@ export function HudShell({
             <button
               type="button"
               onClick={() => onSetManifestOpen(true)}
-              data-tour-target="manifest"
               className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer transition-all ${
                 isV2
                   ? 'bg-gradient-to-r from-cyan-400 to-sky-400 text-slate-950 rounded-full hover:brightness-110'
