@@ -9,6 +9,7 @@ import {
   getHeadingDegrees,
   getNearestPortIndexByPosition,
   getPortIndexForProgress,
+  wrapRouteProgress,
 } from './routeMath';
 import { ShipModel } from './ShipModels';
 import { OceanAndSky } from './OceanAndSky';
@@ -107,8 +108,9 @@ function HarborWorld({
       speedRef.current = deltaP;
       knots = Math.min(24, Math.abs(deltaP) * 95);
 
-      const pos = SHIP_ROUTE.getPointAt(THREE.MathUtils.clamp(nextProgress, 0, 1));
-      const tangent = SHIP_ROUTE.getTangentAt(THREE.MathUtils.clamp(nextProgress, 0, 1));
+      const routeT = wrapRouteProgress(nextProgress);
+      const pos = SHIP_ROUTE.getPointAt(routeT);
+      const tangent = SHIP_ROUTE.getTangentAt(routeT);
       const targetYaw = Math.atan2(tangent.x, tangent.z);
 
       let yawDiff = targetYaw - ship.rotation.y;
@@ -149,12 +151,10 @@ function HarborWorld({
         freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, stickMagnitude * 9.5, 7, dt);
         freePosRef.current.addScaledVector(moveDirection, freeSpeedRef.current * dt);
       } else {
-        // Keyboard steering remains throttle + rudder on desktop.
-        const forwardInput = THREE.MathUtils.clamp(keyForward, -1, 1);
-        const turnInput = THREE.MathUtils.clamp(keyTurn, -1, 1);
+        const forwardInput = THREE.MathUtils.clamp(keyForward + steerInputRef.current.forward, -1.65, 1.65);
+        const turnInput = THREE.MathUtils.clamp(keyTurn + steerInputRef.current.turn, -1.35, 1.35);
         freeSpeedRef.current = THREE.MathUtils.damp(freeSpeedRef.current, forwardInput * 9.5, 4.5, dt);
         freeYawRef.current += turnInput * 2.1 * dt;
-
         const dirX = Math.sin(freeYawRef.current);
         const dirZ = Math.cos(freeYawRef.current);
         freePosRef.current.x += dirX * freeSpeedRef.current * dt;

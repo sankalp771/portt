@@ -27,7 +27,6 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
   const portTitle = port.titles[version];
   const [selectedProjectIdx, setSelectedProjectIdx] = useState(0);
   const [copied, setCopied] = useState(false);
-  const [sent, setSent] = useState(false);
 
   const isV2 = version === '2';
   const isV3 = version === '3';
@@ -66,7 +65,7 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
           <div className="flex items-center gap-2 mb-1">
             <span className={`px-2 py-0.5 text-[10px] rounded-full ${badgeStyle}`}>{port.code}</span>
             <span className={`text-[10px] font-mono ${isV2 ? 'text-slate-400' : isV3 ? 'text-slate-500' : 'text-slate-600'}`}>
-              {port.coordinates}
+              {port.locationLabel}
             </span>
           </div>
           <h2 className="font-display text-lg sm:text-xl font-bold leading-tight">{portTitle.name}</h2>
@@ -118,7 +117,7 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
       {port.id === 'skills' && (
         <div className="space-y-3">
           <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
-            Every crate docked in this yard powers fast, maintainable software from shader layer to database.
+          A practical toolkit shaped by backend, applied AI, security, and application projects.
           </p>
           <div className="space-y-2.5">
             {PORTFOLIO_DATA.skills.map((group) => (
@@ -207,22 +206,26 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
               ))}
             </div>
             <div className="flex items-center gap-2 pt-1">
-              <a
-                href={activeProject.liveUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs ${primaryBtn}`}
-              >
-                Live Demo <ExternalLink className="w-3 h-3" />
-              </a>
-              <a
-                href={activeProject.repoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg ${pillStyle}`}
-              >
-                <Github className="w-3 h-3" /> Source
-              </a>
+              {activeProject.liveUrl && (
+                <a
+                  href={activeProject.liveUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs ${primaryBtn}`}
+                >
+                  {activeProject.id === 'harkara' ? 'npm Package' : 'Live Demo'} <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+              {activeProject.repoUrl && (
+                <a
+                  href={activeProject.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg ${pillStyle}`}
+                >
+                  <Github className="w-3 h-3" /> Source
+                </a>
+              )}
             </div>
           </div>
         </div>
@@ -268,7 +271,7 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
       {port.id === 'contact' && (
         <div className="space-y-3">
           <p className={`text-xs leading-relaxed ${isV2 ? 'text-slate-300' : isV3 ? 'text-slate-600' : 'text-slate-700'}`}>
-            Ready to build something memorable together? Hail the ship or drop a quick dispatch below.
+            Ready to build something together? Send a note and your email app will open with it ready to send.
           </p>
 
           <div className="flex items-center gap-2">
@@ -291,13 +294,18 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setSent(true);
-              setTimeout(() => setSent(false), 2600);
+              const formData = new FormData(e.currentTarget);
+              const name = String(formData.get('name') ?? '').trim();
+              const message = String(formData.get('message') ?? '').trim();
+              const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
+              const body = encodeURIComponent(`${message}\n\nFrom: ${name}`);
+              window.location.href = `mailto:${PORTFOLIO_DATA.email}?subject=${subject}&body=${body}`;
             }}
             className="space-y-2"
           >
             <input
               type="text"
+              name="name"
               required
               placeholder="Your name or company"
               className={`w-full px-3 py-1.5 text-xs rounded-lg outline-none border ${
@@ -310,6 +318,7 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
             />
             <textarea
               rows={2}
+              name="message"
               required
               placeholder="Tell me about your project or role..."
               className={`w-full px-3 py-1.5 text-xs rounded-lg outline-none border resize-none ${
@@ -322,35 +331,31 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
             />
             <div className="flex items-center justify-between gap-2">
               <button type="submit" className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs cursor-pointer ${primaryBtn}`}>
-                {sent ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" /> Signal Sent!
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" /> Transmit Dispatch
-                  </>
-                )}
+                <Send className="w-3.5 h-3.5" /> Compose Email
               </button>
               <div className="flex items-center gap-1.5">
-                <a
-                  href={PORTFOLIO_DATA.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="GitHub"
-                  className={`p-2 rounded-lg ${pillStyle}`}
-                >
-                  <Github className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href={PORTFOLIO_DATA.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="LinkedIn"
-                  className={`p-2 rounded-lg ${pillStyle}`}
-                >
-                  <Linkedin className="w-3.5 h-3.5" />
-                </a>
+                {PORTFOLIO_DATA.github && (
+                  <a
+                    href={PORTFOLIO_DATA.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="GitHub"
+                    className={`p-2 rounded-lg ${pillStyle}`}
+                  >
+                    <Github className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                {PORTFOLIO_DATA.linkedin && (
+                  <a
+                    href={PORTFOLIO_DATA.linkedin}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="LinkedIn"
+                    className={`p-2 rounded-lg ${pillStyle}`}
+                  >
+                    <Linkedin className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
             </div>
           </form>

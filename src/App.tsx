@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { HelpIntroOverlay } from './components/HelpIntroOverlay';
 import { HudShell } from './components/HudShell';
 import { HarborScene, SteerInput, TelemetrySnapshot } from './scene/HarborScene';
-import { PORT_ROUTE_TS } from './scene/routeMath';
+import { getPortRouteProgressNear, PORT_ROUTE_TS } from './scene/routeMath';
 import { VersionId } from './types/portfolio';
 
 function getInitialVersion(): VersionId {
@@ -61,8 +61,8 @@ export function App() {
   const handleSelectPort = useCallback((index: number) => {
     setFreeSail(false);
     setActivePortIndex(index);
-    setTargetProgress(PORT_ROUTE_TS[index] ?? 0);
-  }, []);
+    setTargetProgress(getPortRouteProgressNear(telemetry.progress, index));
+  }, [telemetry.progress]);
 
   const handleEngageJoystick = useCallback(() => {
     setFreeSail(true);
@@ -77,7 +77,7 @@ export function App() {
         return;
       }
       e.preventDefault();
-      setTargetProgress((prev) => Math.min(1, Math.max(0, prev + e.deltaY * 0.00042)));
+      setTargetProgress((prev) => prev + e.deltaY * 0.00042);
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });

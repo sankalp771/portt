@@ -14,7 +14,7 @@ const BERTH_POINTS: THREE.Vector3[] = [
   new THREE.Vector3(4.4, 0, 16.8),  // Port 4: Contact
 ];
 
-export const SHIP_ROUTE = new THREE.CatmullRomCurve3(BERTH_POINTS, false, 'catmullrom', 0.45);
+export const SHIP_ROUTE = new THREE.CatmullRomCurve3(BERTH_POINTS, true, 'catmullrom', 0.45);
 
 const PORT_BERTH_INDICES = [0, 2, 4, 6, 8];
 
@@ -43,11 +43,21 @@ function computePortRouteTs(): number[] {
 
 export const PORT_ROUTE_TS = computePortRouteTs();
 
+export function wrapRouteProgress(t: number): number {
+  return THREE.MathUtils.euclideanModulo(t, 1);
+}
+
+export function getPortRouteProgressNear(currentProgress: number, portIndex: number): number {
+  const portT = PORT_ROUTE_TS[portIndex] ?? PORT_ROUTE_TS[0] ?? 0;
+  return portT + Math.round(currentProgress - portT);
+}
+
 export function getPortIndexForProgress(t: number): number {
+  const wrappedT = wrapRouteProgress(t);
   let closestIdx = 0;
   let minDiff = Infinity;
   for (let i = 0; i < PORT_ROUTE_TS.length; i++) {
-    const diff = Math.abs(t - PORT_ROUTE_TS[i]);
+    const diff = Math.abs(wrappedT - PORT_ROUTE_TS[i]);
     if (diff < minDiff) {
       minDiff = diff;
       closestIdx = i;

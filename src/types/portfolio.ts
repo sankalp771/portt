@@ -10,7 +10,7 @@ export interface ProjectItem {
   summary: string;
   stack: string[];
   metrics: string;
-  liveUrl: string;
+  liveUrl?: string;
   repoUrl: string;
   accent: string;
 }
@@ -33,7 +33,7 @@ export interface PortDefinition {
   id: PortKey;
   index: number;
   code: string;
-  coordinates: string;
+  locationLabel: string;
   routeT: number;
   dockPosition: [number, number, number];
   dockRotationY: number;
@@ -51,7 +51,7 @@ export interface PortfolioData {
   email: string;
   github: string;
   linkedin: string;
-  resumeUrl: string;
+  resumeUrl?: string;
   skills: SkillGroup[];
   projects: ProjectItem[];
   experience: ExperienceItem[];

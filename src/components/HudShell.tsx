@@ -202,18 +202,16 @@ export function HudShell({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                disabled={activePortIndex <= 0}
-                onClick={() => onSelectPort(Math.max(0, activePortIndex - 1))}
-                className={`p-2 disabled:opacity-35 cursor-pointer ${chipSurface}`}
+                onClick={() => onSelectPort((activePortIndex - 1 + PORTS.length) % PORTS.length)}
+                className={`p-2 cursor-pointer ${chipSurface}`}
                 aria-label="Previous port"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 type="button"
-                disabled={activePortIndex >= PORTS.length - 1}
-                onClick={() => onSelectPort(Math.min(PORTS.length - 1, activePortIndex + 1))}
-                className={`p-2 disabled:opacity-35 cursor-pointer ${chipSurface}`}
+                onClick={() => onSelectPort((activePortIndex + 1) % PORTS.length)}
+                className={`p-2 cursor-pointer ${chipSurface}`}
                 aria-label="Next port"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -343,9 +341,8 @@ export function HudShell({
             <div className="flex items-center justify-between px-5 py-3 border-t border-current/10 text-xs">
               <button
                 type="button"
-                disabled={activePortIndex <= 0}
-                onClick={() => onSelectPort(Math.max(0, activePortIndex - 1))}
-                className="inline-flex items-center gap-1 font-semibold disabled:opacity-35 cursor-pointer"
+                onClick={() => onSelectPort((activePortIndex - 1 + PORTS.length) % PORTS.length)}
+                className="inline-flex min-h-10 items-center gap-1 px-2 font-semibold cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" /> Prev Port
               </button>
@@ -354,9 +351,8 @@ export function HudShell({
               </span>
               <button
                 type="button"
-                disabled={activePortIndex >= PORTS.length - 1}
-                onClick={() => onSelectPort(Math.min(PORTS.length - 1, activePortIndex + 1))}
-                className="inline-flex items-center gap-1 font-semibold disabled:opacity-35 cursor-pointer"
+                onClick={() => onSelectPort((activePortIndex + 1) % PORTS.length)}
+                className="inline-flex min-h-10 items-center gap-1 px-2 font-semibold cursor-pointer"
               >
                 Next Port <ChevronRight className="w-4 h-4" />
               </button>
