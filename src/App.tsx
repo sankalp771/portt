@@ -4,6 +4,7 @@ import { HudShell } from './components/HudShell';
 import { HarborScene, SteerInput, TelemetrySnapshot } from './scene/HarborScene';
 import { getPortRouteProgressNear, PORT_ROUTE_TS } from './scene/routeMath';
 import { VersionId } from './types/portfolio';
+import { PORTFOLIO_DATA } from './data/portfolio';
 
 function getInitialVersion(): VersionId {
   const params = new URLSearchParams(window.location.search);
@@ -172,8 +173,54 @@ export function App() {
         onClose={handleCloseHelp}
         onStepChange={setTourStep}
       />
+
+      <section className="sr-only" aria-label="Portfolio information">
+        <h1>{PORTFOLIO_DATA.captainName} — {PORTFOLIO_DATA.role}</h1>
+        <p>{PORTFOLIO_DATA.tagline}</p>
+        <p>{PORTFOLIO_DATA.bio}</p>
+        <p>{PORTFOLIO_DATA.location}</p>
+        <section aria-labelledby="portfolio-skills-heading">
+          <h2 id="portfolio-skills-heading">Skills</h2>
+          {PORTFOLIO_DATA.skills.map((group) => (
+            <section key={group.label}>
+              <h3>{group.label}</h3>
+              <p>{group.items.join(', ')}</p>
+            </section>
+          ))}
+        </section>
+        <section aria-labelledby="portfolio-projects-heading">
+          <h2 id="portfolio-projects-heading">Selected projects</h2>
+          {PORTFOLIO_DATA.projects.map((project) => (
+            <article key={project.id}>
+              <h3>{project.title}</h3>
+              <p>{project.category} · {project.year}</p>
+              <p>{project.summary}</p>
+              <p>Built with: {project.stack.join(', ')}</p>
+              {project.liveUrl && <p><a href={project.liveUrl}>View {project.title}</a></p>}
+              {project.repoUrl && <p><a href={project.repoUrl}>Source code for {project.title}</a></p>}
+            </article>
+          ))}
+        </section>
+        <section aria-labelledby="portfolio-experience-heading">
+          <h2 id="portfolio-experience-heading">Experience</h2>
+          {PORTFOLIO_DATA.experience.map((experience) => (
+            <article key={`${experience.role}-${experience.company}`}>
+              <h3>{experience.role} at {experience.company}</h3>
+              <p>{experience.period} · {experience.location}</p>
+              <ul>{experience.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
+            </article>
+          ))}
+        </section>
+        <section aria-labelledby="portfolio-contact-heading">
+          <h2 id="portfolio-contact-heading">Contact</h2>
+          <p><a href={`mailto:${PORTFOLIO_DATA.email}`}>{PORTFOLIO_DATA.email}</a></p>
+          <p><a href={PORTFOLIO_DATA.github}>GitHub</a></p>
+          <p><a href={PORTFOLIO_DATA.linkedin}>LinkedIn</a></p>
+        </section>
+      </section>
     </main>
   );
 }
 
 export default App;
+
