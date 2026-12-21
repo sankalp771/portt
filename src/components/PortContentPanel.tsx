@@ -95,6 +95,12 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
             <span>{PORTFOLIO_DATA.location}</span>
           </div>
           <div className="flex items-center gap-2 pt-1">
+            <a
+              href="/about/"
+              className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg ${pillStyle}`}
+            >
+              Full profile <ArrowRight className="w-3 h-3" />
+            </a>
             <button
               type="button"
               onClick={() => onSailToPort(1)}
@@ -206,6 +212,12 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
               ))}
             </div>
             <div className="flex items-center gap-2 pt-1">
+              <a
+                href={`/about/#project-${activeProject.id}`}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs rounded-lg ${pillStyle}`}
+              >
+                Case study <ArrowRight className="w-3 h-3" />
+              </a>
               {activeProject.liveUrl && (
                 <a
                   href={activeProject.liveUrl}
@@ -364,3 +376,4 @@ export function PortContentPanel({ version, activePortIndex, onSailToPort }: Por
     </div>
   );
 }
+
