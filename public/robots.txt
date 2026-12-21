@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sankalppandey.in/sitemap.xml
+Sitemap: https://www.sankalppandey.in/sitemap.xml
+
 

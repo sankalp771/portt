@@ -43,7 +43,8 @@ This is a durable summary of the conversation and current project state, not a v
 - User added `sankalppandey.in` as a Domain property in Google Search Console and completed BigRock TXT DNS verification.
 - Search Console reported **Ownership verified — Domain name provider**.
 - Keep the Google verification TXT record in BigRock DNS. Do not remove it.
-- Still to do: submit `https://sankalppandey.in/sitemap.xml` in Search Console and inspect the homepage and `/about/` with URL Inspection.
+- User submitted `https://sankalppandey.in/sitemap.xml` in Search Console. It reports **Success**, with two discovered pages. URL Inspection initially showed the apex homepage as unknown to Google and no referring sitemap detected.
+- Vercel redirects the apex domain to `www`, so canonical, Open Graph, JSON-LD, robots sitemap URL, and sitemap locations have now been aligned to `https://www.sankalppandey.in/`. Resubmit the `www` sitemap URL and inspect/request indexing for the canonical `www` URLs.
 
 ## Agreed SEO direction and remaining work
 
@@ -57,6 +58,7 @@ This is a durable summary of the conversation and current project state, not a v
 
 - Workspace: `C:\Users\PC\OneDrive\Desktop\portt`
 - Vercel project: `portt`
-- Latest relevant commit: `e85f46ea09ff336d5181de519accc0a1d8105a51`
+- Latest site implementation commit before canonical alignment: `e85f46ea09ff336d5181de519accc0a1d8105a51`. A follow-up log commit is `c112135fb6a540dda50a710a703352f723a575d6`.
 - `pnpm build` passed after changes.
 - Local Git index writes were denied by workspace permissions, so commits were published through the connected GitHub integration. No Git force-push was used.
+

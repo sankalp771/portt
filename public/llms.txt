@@ -2,7 +2,7 @@
 
 > Portfolio of Sankalp Pandey, a software developer and product builder based in Mumbai, India.
 
-- Website: https://sankalppandey.in/
+- Website: https://www.sankalppandey.in/
 - Role: Software Developer & Product Builder
 - Focus: Backend systems, applied AI, security, and product engineering
 - GitHub: https://github.com/sankalp771
@@ -16,4 +16,5 @@
 - The Negotiator: Reference system for agent-to-agent commerce with signed protocols and human-authorized spending. https://github.com/sankalp771/rzp
 - RoastArena: Monad Testnet prediction-market game with staking, voting, and event indexing. https://github.com/sankalp771/MONAD_RAGE
 - Chain Reaction Global: Multiplayer strategy game with an authoritative Cloudflare Durable Objects room server. https://github.com/sankalp771/cr_GAYM
+
 
