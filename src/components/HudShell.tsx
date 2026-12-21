@@ -21,6 +21,7 @@ interface HudShellProps {
   version: VersionId;
   onVersionChange: (v: VersionId) => void;
   activePortIndex: number;
+  tourStep: number | null;
   onSelectPort: (index: number) => void;
   freeSail: boolean;
   onToggleFreeSail: () => void;
@@ -36,6 +37,7 @@ export function HudShell({
   version,
   onVersionChange,
   activePortIndex,
+  tourStep,
   onSelectPort,
   freeSail,
   onToggleFreeSail,
@@ -72,9 +74,8 @@ export function HudShell({
       {/* Mobile compass, directional stick, and port details shortcut */}
       <PubgMobileControls
         version={version}
-        heading={telemetry.heading}
-        knots={telemetry.knots}
         activePortCode={activePort.code}
+        touringHelm={tourStep === 3}
         steerInputRef={steerInputRef}
         onEngageJoystick={onEngageJoystick}
         onOpenManifest={() => onSetManifestOpen(true)}
@@ -144,34 +145,10 @@ export function HudShell({
           </div>
         </header>
 
-        {/* MOBILE COMPACT DOCK BANNER (Top-Center below Compass, leaves 3D center & PUBG controls clear!) */}
-        <div className="md:hidden flex justify-center mt-[58px]">
-          <button
-            type="button"
-            onClick={() => onSetManifestOpen(true)}
-            data-tour-target="manifest"
-            className={`pointer-events-auto inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold cursor-pointer transition-transform active:scale-95 ${chipSurface}`}
-          >
-            <span className="font-mono opacity-75">{activePort.code}</span>
-            <span className="truncate max-w-[155px]">{activeTitle.name}</span>
-            <span
-              className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${
-                isV2
-                  ? 'bg-cyan-400 text-slate-950'
-                  : isV3
-                    ? 'bg-[#d95d39] text-white'
-                    : 'bg-sky-700 text-white'
-              }`}
-            >
-              Inspect
-            </span>
-          </button>
-        </div>
-
         {/* DESKTOP MIDDLE: RIGHT ROUTE RAIL ONLY (No giant left card blocking the sea!) */}
         <div className="hidden md:flex items-center justify-end my-auto">
           <nav aria-label="Port waypoints" className="pointer-events-auto flex flex-col items-end gap-2">
-            <div className={`p-2 flex flex-col gap-1 ${cardSurface}`}>
+            <div data-tour-target="ports" className={`p-2 flex flex-col gap-1 ${cardSurface}`}>
               {PORTS.map((port) => {
                 const active = port.index === activePortIndex;
                 return (
@@ -179,7 +156,6 @@ export function HudShell({
                     key={port.id}
                     type="button"
                     onClick={() => onSelectPort(port.index)}
-                    data-tour-target="ports"
                     className={`flex items-center justify-between gap-3 px-3 py-1.5 text-left text-xs rounded-full transition-all cursor-pointer ${
                       active
                         ? isV2
@@ -265,7 +241,7 @@ export function HudShell({
         </div>
 
         {/* MOBILE BOTTOM PORT PILL STRIP */}
-        <div className="md:hidden mt-auto flex items-center gap-1.5 overflow-x-auto pb-0.5 pointer-events-auto">
+        <div data-tour-target="ports" className="md:hidden mt-auto flex items-center gap-1.5 overflow-x-auto pb-1 pointer-events-auto">
           {PORTS.map((port) => {
             const active = port.index === activePortIndex;
             return (
@@ -273,7 +249,6 @@ export function HudShell({
                 key={port.id}
                 type="button"
                 onClick={() => onSelectPort(port.index)}
-                data-tour-target="ports"
                 className={`min-h-10 px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-all ${
                   active
                     ? isV2

@@ -53,6 +53,13 @@ body,
   animation: portyard-tour-pulse 1.25s ease-in-out infinite;
 }
 
+/* The mobile helm is anchored to the bottom edge; keep its absolute placement while pulsing. */
+@media (max-width: 767px) {
+  .tour-step-3 [data-tour-target="helm"] {
+    position: absolute;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tour-step-1 [data-tour-target="ports"],
   .tour-step-2 [data-tour-target="manifest"],

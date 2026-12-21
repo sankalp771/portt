@@ -9,6 +9,7 @@ interface PortLandmarksProps {
   version: VersionId;
   activePortIndex: number;
   onSelectPort: (index: number) => void;
+  onOpenManifest: () => void;
 }
 
 function DualLighthouseBeam({ color }: { color: string }) {
@@ -831,11 +832,13 @@ function PortIsland({
   version,
   isActive,
   onSelect,
+  onOpenManifest,
 }: {
   port: PortDefinition;
   version: VersionId;
   isActive: boolean;
   onSelect: () => void;
+  onOpenManifest: () => void;
 }) {
   const ringRef = useRef<THREE.Mesh>(null);
   const outerRingRef = useRef<THREE.Mesh>(null);
@@ -921,7 +924,11 @@ function PortIsland({
       <Html position={[0, 5.95, 0]} center distanceFactor={30} zIndexRange={[5, 1]}>
         <button
           type="button"
-          onClick={onSelect}
+          onClick={(event) => {
+            event.stopPropagation();
+            onSelect();
+            onOpenManifest();
+          }}
           className={`px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide whitespace-nowrap transition-all shadow-md cursor-pointer border ${
             version === '2'
               ? isActive
@@ -944,7 +951,7 @@ function PortIsland({
   );
 }
 
-export function PortLandmarks({ version, activePortIndex, onSelectPort }: PortLandmarksProps) {
+export function PortLandmarks({ version, activePortIndex, onSelectPort, onOpenManifest }: PortLandmarksProps) {
   return (
     <group>
       {PORTS.map((port) => (
@@ -954,6 +961,7 @@ export function PortLandmarks({ version, activePortIndex, onSelectPort }: PortLa
           version={version}
           isActive={activePortIndex === port.index}
           onSelect={() => onSelectPort(port.index)}
+          onOpenManifest={onOpenManifest}
         />
       ))}
     </group>

@@ -143,6 +143,7 @@ export function App() {
           onPortChange={setActivePortIndex}
           onTelemetry={handleTelemetry}
           onSelectPort={handleSelectPort}
+          onOpenManifest={() => setManifestOpen(true)}
         />
       </div>
 
@@ -150,6 +151,7 @@ export function App() {
         version={version}
         onVersionChange={handleVersionChange}
         activePortIndex={activePortIndex}
+        tourStep={tourStep}
         onSelectPort={handleSelectPort}
         freeSail={freeSail}
         onToggleFreeSail={() => setFreeSail((prev) => !prev)}
@@ -164,6 +166,7 @@ export function App() {
       <HelpIntroOverlay
         open={helpOpen}
         version={version}
+        activePortIndex={activePortIndex}
         portSailing={tourPortSailing}
         portArrival={tourPortArrival}
         onClose={handleCloseHelp}

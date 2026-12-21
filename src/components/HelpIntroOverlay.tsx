@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Compass, Eye, Gamepad2, Ship, Sparkles, X } from 'lucide-react';
+import { PORTS } from '../data/portfolio';
 import { VersionId } from '../types/portfolio';
 
 interface HelpIntroOverlayProps {
   open: boolean;
   version: VersionId;
+  activePortIndex: number;
   portSailing: boolean;
   portArrival: number;
   onClose: () => void;
@@ -13,7 +15,7 @@ interface HelpIntroOverlayProps {
 
 const TOUR_STEPS = [
   { title: 'Pick a port', phone: 'Tap any port. The boat sails there.', desktop: 'Click any port. The boat sails there.', target: 'ports', icon: Compass },
-  { title: 'Open the details', phone: 'Tap the highlighted port banner to inspect.', desktop: 'Tap Open Manifest.', target: 'manifest', icon: Eye },
+  { title: 'Open the details', phone: 'Tap the anchor to open this port’s details.', desktop: 'Tap Open Manifest.', target: 'manifest', icon: Eye },
   { title: 'Choose how to sail', phone: 'Drag the stick to steer. Release to stop.', desktop: 'Guided: scroll the mouse wheel or use two fingers on a trackpad. Free Sail: steer with WASD or arrow keys; drag the sea to look around.', target: 'helm', icon: Gamepad2 },
   { title: 'Change the view', phone: 'Tap V1, V2, or V3 to switch the harbor look.', desktop: 'Tap V1, V2, or V3 to switch the harbor look.', target: 'themes', icon: Sparkles },
 ] as const;
@@ -25,7 +27,7 @@ interface Spotlight {
   ry: number;
 }
 
-export function HelpIntroOverlay({ open, version, portSailing, portArrival, onClose, onStepChange }: HelpIntroOverlayProps) {
+export function HelpIntroOverlay({ open, version, activePortIndex, portSailing, portArrival, onClose, onStepChange }: HelpIntroOverlayProps) {
   const [started, setStarted] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
@@ -121,7 +123,7 @@ export function HelpIntroOverlay({ open, version, portSailing, portArrival, onCl
       : 'bg-sky-700 hover:bg-sky-800 text-white rounded-full';
 
   const maskImage = spotlight
-    ? `radial-gradient(ellipse ${spotlight.rx}px ${spotlight.ry}px at ${spotlight.x}px ${spotlight.y}px, transparent 0%, transparent 74%, black 100%)`
+    ? `radial-gradient(ellipse ${spotlight.rx}px ${spotlight.ry}px at ${spotlight.x}px ${spotlight.y}px, transparent 0%, transparent 88%, black 100%)`
     : 'none';
 
   return (
@@ -131,16 +133,20 @@ export function HelpIntroOverlay({ open, version, portSailing, portArrival, onCl
       {started && !portSailing && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-slate-950/45 backdrop-blur-md"
+          className={`pointer-events-none absolute inset-0 bg-slate-950/45 backdrop-blur-md ${stepIndex === 2 ? 'hidden md:block' : ''}`}
           style={{ maskImage, WebkitMaskImage: maskImage }}
         />
       )}
 
-      <section
+      {portSailing ? (
+        <div className="pointer-events-none fixed left-1/2 top-[max(4.5rem,10vh)] z-[70] -translate-x-1/2 rounded-full border border-white/30 bg-slate-950/75 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-sm" role="status">
+          Sailing to {PORTS[Math.max(0, Math.min(PORTS.length - 1, activePortIndex))]?.code ?? 'your port'}…
+        </div>
+      ) : <section
         role="dialog"
         aria-modal={!started}
         aria-labelledby="tour-title"
-        className={`${started ? 'pointer-events-auto fixed left-1/2 top-[max(4.5rem,10vh)] z-[70] max-h-[78dvh] -translate-x-1/2' : 'pointer-events-auto relative my-auto max-h-[calc(100dvh-1.5rem)]'} flex w-full max-w-sm flex-col overflow-hidden rounded-3xl transition-all ${panelSurface}`}
+        className={`${started ? 'pointer-events-auto fixed left-1/2 top-[max(4.5rem,10vh)] z-[70] max-h-[78dvh] w-[calc(100%-1.5rem)] -translate-x-1/2 sm:w-full' : 'pointer-events-auto relative my-auto max-h-[calc(100dvh-1.5rem)] w-full'} flex max-w-sm flex-col overflow-hidden rounded-3xl transition-all ${panelSurface}`}
       >
         <header className="flex shrink-0 items-center justify-between border-b border-current/10 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -223,7 +229,7 @@ export function HelpIntroOverlay({ open, version, portSailing, portArrival, onCl
             </button>
           </div>
         </footer>
-      </section>
+      </section>}
     </div>
   );
 }

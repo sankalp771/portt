@@ -36,6 +36,7 @@ interface HarborWorldProps {
   onPortChange: (index: number) => void;
   onTelemetry: (telemetry: TelemetrySnapshot) => void;
   onSelectPort: (index: number) => void;
+  onOpenManifest: () => void;
 }
 
 function HarborWorld({
@@ -48,6 +49,7 @@ function HarborWorld({
   onPortChange,
   onTelemetry,
   onSelectPort,
+  onOpenManifest,
 }: HarborWorldProps) {
   const { camera, size } = useThree();
   const theme = THEMES[version];
@@ -236,7 +238,7 @@ function HarborWorld({
       {version === '2' && <hemisphereLight args={['#38bdf8', '#020617', 0.8]} />}
 
       <OceanAndSky version={version} />
-      <PortLandmarks version={version} activePortIndex={activePortIndex} onSelectPort={onSelectPort} />
+      <PortLandmarks version={version} activePortIndex={activePortIndex} onSelectPort={onSelectPort} onOpenManifest={onOpenManifest} />
 
       <group ref={shipGroupRef} position={[-9.2, 0, 18.2]}>
         <ShipModel version={version} speedRef={speedRef} />
