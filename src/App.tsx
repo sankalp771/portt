@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { HelpIntroOverlay } from './components/HelpIntroOverlay';
 import { HudShell } from './components/HudShell';
 import { HarborScene, SteerInput, TelemetrySnapshot } from './scene/HarborScene';
@@ -12,6 +12,55 @@ function getInitialVersion(): VersionId {
   if (v === '1' || v === '2' || v === '3') return v;
   return '1';
 }
+
+const PortfolioTextLayer = memo(function PortfolioTextLayer() {
+  return (
+    <section className="sr-only" aria-label="Portfolio information">
+      <h1>{PORTFOLIO_DATA.captainName} — {PORTFOLIO_DATA.role}</h1>
+      <p>{PORTFOLIO_DATA.tagline}</p>
+      <p>{PORTFOLIO_DATA.bio}</p>
+      <p>{PORTFOLIO_DATA.location}</p>
+      <section aria-labelledby="portfolio-skills-heading">
+        <h2 id="portfolio-skills-heading">Skills</h2>
+        {PORTFOLIO_DATA.skills.map((group) => (
+          <section key={group.label}>
+            <h3>{group.label}</h3>
+            <p>{group.items.join(', ')}</p>
+          </section>
+        ))}
+      </section>
+      <section aria-labelledby="portfolio-projects-heading">
+        <h2 id="portfolio-projects-heading">Selected projects</h2>
+        {PORTFOLIO_DATA.projects.map((project) => (
+          <article key={project.id}>
+            <h3>{project.title}</h3>
+            <p>{project.category} · {project.year}</p>
+            <p>{project.summary}</p>
+            <p>Built with: {project.stack.join(', ')}</p>
+            {project.liveUrl && <p><a href={project.liveUrl}>View {project.title}</a></p>}
+            {project.repoUrl && <p><a href={project.repoUrl}>Source code for {project.title}</a></p>}
+          </article>
+        ))}
+      </section>
+      <section aria-labelledby="portfolio-experience-heading">
+        <h2 id="portfolio-experience-heading">Experience</h2>
+        {PORTFOLIO_DATA.experience.map((experience) => (
+          <article key={`${experience.role}-${experience.company}`}>
+            <h3>{experience.role} at {experience.company}</h3>
+            <p>{experience.period} · {experience.location}</p>
+            <ul>{experience.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
+          </article>
+        ))}
+      </section>
+      <section aria-labelledby="portfolio-contact-heading">
+        <h2 id="portfolio-contact-heading">Contact</h2>
+        <p><a href={`mailto:${PORTFOLIO_DATA.email}`}>{PORTFOLIO_DATA.email}</a></p>
+        <p><a href={PORTFOLIO_DATA.github}>GitHub</a></p>
+        <p><a href={PORTFOLIO_DATA.linkedin}>LinkedIn</a></p>
+      </section>
+    </section>
+  );
+});
 
 export function App() {
   const [version, setVersion] = useState<VersionId>(getInitialVersion);
@@ -37,6 +86,7 @@ export function App() {
   });
 
   const steerInputRef = useRef<SteerInput>({ forward: 0, turn: 0 });
+  const telemetryProgressRef = useRef(telemetry.progress);
   const orbitDeltaRef = useRef<{ yaw: number; pitch: number; dragging: boolean }>({
     yaw: 0,
     pitch: 0,
@@ -66,10 +116,11 @@ export function App() {
     if (helpOpen && tourStep === 1) setTourPortSailing(true);
     setFreeSail(false);
     setActivePortIndex(index);
-    setTargetProgress(getPortRouteProgressNear(telemetry.progress, index));
-  }, [helpOpen, telemetry.progress, tourStep]);
+    setTargetProgress(getPortRouteProgressNear(telemetryProgressRef.current, index));
+  }, [helpOpen, tourStep]);
 
   const handleTelemetry = useCallback((nextTelemetry: TelemetrySnapshot) => {
+    telemetryProgressRef.current = nextTelemetry.progress;
     setTelemetry(nextTelemetry);
     if (
       tourPortSailing &&
@@ -84,6 +135,10 @@ export function App() {
 
   const handleEngageJoystick = useCallback(() => {
     setFreeSail(true);
+  }, []);
+
+  const handleOpenManifest = useCallback(() => {
+    setManifestOpen(true);
   }, []);
 
   // Desktop scroll-to-sail when wheeling outside scrollable modals
@@ -144,7 +199,7 @@ export function App() {
           onPortChange={setActivePortIndex}
           onTelemetry={handleTelemetry}
           onSelectPort={handleSelectPort}
-          onOpenManifest={() => setManifestOpen(true)}
+          onOpenManifest={handleOpenManifest}
         />
       </div>
 
@@ -174,53 +229,11 @@ export function App() {
         onStepChange={setTourStep}
       />
 
-      <section className="sr-only" aria-label="Portfolio information">
-        <h1>{PORTFOLIO_DATA.captainName} — {PORTFOLIO_DATA.role}</h1>
-        <p>{PORTFOLIO_DATA.tagline}</p>
-        <p>{PORTFOLIO_DATA.bio}</p>
-        <p>{PORTFOLIO_DATA.location}</p>
-        <section aria-labelledby="portfolio-skills-heading">
-          <h2 id="portfolio-skills-heading">Skills</h2>
-          {PORTFOLIO_DATA.skills.map((group) => (
-            <section key={group.label}>
-              <h3>{group.label}</h3>
-              <p>{group.items.join(', ')}</p>
-            </section>
-          ))}
-        </section>
-        <section aria-labelledby="portfolio-projects-heading">
-          <h2 id="portfolio-projects-heading">Selected projects</h2>
-          {PORTFOLIO_DATA.projects.map((project) => (
-            <article key={project.id}>
-              <h3>{project.title}</h3>
-              <p>{project.category} · {project.year}</p>
-              <p>{project.summary}</p>
-              <p>Built with: {project.stack.join(', ')}</p>
-              {project.liveUrl && <p><a href={project.liveUrl}>View {project.title}</a></p>}
-              {project.repoUrl && <p><a href={project.repoUrl}>Source code for {project.title}</a></p>}
-            </article>
-          ))}
-        </section>
-        <section aria-labelledby="portfolio-experience-heading">
-          <h2 id="portfolio-experience-heading">Experience</h2>
-          {PORTFOLIO_DATA.experience.map((experience) => (
-            <article key={`${experience.role}-${experience.company}`}>
-              <h3>{experience.role} at {experience.company}</h3>
-              <p>{experience.period} · {experience.location}</p>
-              <ul>{experience.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}</ul>
-            </article>
-          ))}
-        </section>
-        <section aria-labelledby="portfolio-contact-heading">
-          <h2 id="portfolio-contact-heading">Contact</h2>
-          <p><a href={`mailto:${PORTFOLIO_DATA.email}`}>{PORTFOLIO_DATA.email}</a></p>
-          <p><a href={PORTFOLIO_DATA.github}>GitHub</a></p>
-          <p><a href={PORTFOLIO_DATA.linkedin}>LinkedIn</a></p>
-        </section>
-      </section>
+      <PortfolioTextLayer />
     </main>
   );
 }
 
 export default App;
+
 

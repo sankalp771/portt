@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PORTS } from '../data/portfolio';
@@ -247,15 +247,16 @@ function HarborWorld({
   );
 }
 
-export function HarborScene(props: HarborWorldProps) {
+export const HarborScene = memo(function HarborScene(props: HarborWorldProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 1.5]}
       camera={{ fov: 44, near: 0.5, far: 240, position: [0, 14, 30] }}
       className="w-full h-full touch-none"
     >
       <HarborWorld {...props} />
     </Canvas>
   );
-}
+});
+

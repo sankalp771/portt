@@ -62,3 +62,12 @@ This is a durable summary of the conversation and current project state, not a v
 - `pnpm build` passed after changes.
 - Local Git index writes were denied by workspace permissions, so commits were published through the connected GitHub integration. No Git force-push was used.
 
+
+## Performance smoothness follow-up — 2026-12-23
+
+- User reported that scene movement became abrupt and laggy after the SEO rollout.
+- Compared the latest canonical-only commit with its parent: it changed metadata, sitemap/robots/llms files, the static profile page, and the update log; it did not alter the scene animation code.
+- Reduced avoidable render work in the React app: memoized the static accessibility/SEO text layer, stabilized the port-selection callback with a telemetry ref, and memoized the HarborScene component so telemetry updates do not needlessly reconcile the Canvas tree.
+- Capped React Three Fiber device pixel ratio at 1.5 (previous maximum 2) to reduce GPU pixel work on high-density displays. This can make rendering slightly softer on Retina/high-DPI screens while preserving the scene and interactions.
+- `pnpm build` passed. The existing ~1.09 MB minified JS chunk warning remains; no scene assets or geometry were compressed.
+
