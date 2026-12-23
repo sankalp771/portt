@@ -251,7 +251,7 @@ export const HarborScene = memo(function HarborScene(props: HarborWorldProps) {
   return (
     <Canvas
       shadows
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       camera={{ fov: 44, near: 0.5, far: 240, position: [0, 14, 30] }}
       className="w-full h-full touch-none"
     >
